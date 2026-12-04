@@ -1,0 +1,163 @@
+.jld-promotions,
+.jld-newsletter {
+  position: relative;
+  clear: both;
+  width: 100%;
+  padding: 80px 24px;
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+.jld-promotions {
+  background: #f4f4ef;
+  color: #202720;
+}
+.jld-newsletter {
+  background: #153a2c;
+  color: #fff;
+}
+.jld-marketing-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.jld-marketing-eyebrow {
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+.jld-promotions h1,
+.jld-promotions h2,
+.jld-newsletter h2 {
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1.15;
+  letter-spacing: -1.5px;
+  margin: 18px 0 !important;
+  color: inherit !important;
+}
+.jld-promotions p,
+.jld-newsletter p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.jld-offers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 24px;
+  margin: 32px 0;
+}
+.jld-offer-card {
+  background: white;
+  border: 1px solid #dfe3dc;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.jld-offer-card > img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  display: block;
+}
+.jld-offer-body {
+  padding: 24px;
+}
+.jld-offer-body h3 {
+  font-size: 24px;
+  line-height: 1.2;
+  color: #25382b !important;
+  margin: 0 0 16px;
+}
+.jld-offer-price strong {
+  font-size: 25px;
+}
+.jld-offer-price s {
+  font-size: 16px;
+  color: #7a8177;
+}
+.jld-offer-code {
+  font-weight: 700;
+}
+.jld-offer-body .jld-offer-terms,
+.jld-offer-body .jld-offer-dates {
+  font-size: 13px;
+  color: #66705f;
+}
+.jld-offer-link {
+  display: inline-block;
+  background: #163e2d;
+  color: white !important;
+  padding: 12px 20px;
+  text-decoration: none !important;
+  font-size: 15px;
+  margin-top: 8px;
+}
+.jld-newsletter-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr auto;
+  gap: 14px;
+  align-items: end;
+  margin-top: 28px;
+}
+.jld-newsletter label {
+  display: block;
+  color: white !important;
+}
+.jld-newsletter-fields label > span {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.jld-newsletter-fields input {
+  display: block;
+  width: 100%;
+  background: #fff !important;
+  color: #172e20 !important;
+  border: 1px solid #abc0b0 !important;
+  border-radius: 2px;
+  padding: 14px !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  box-sizing: border-box;
+}
+.jld-newsletter-fields button {
+  background: white !important;
+  color: #143625 !important;
+  border: 0;
+  padding: 16px 22px;
+  font: 700 15px Arial;
+  cursor: pointer;
+  min-height: 49px;
+}
+.jld-newsletter-consent {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  margin-top: 18px;
+}
+.jld-newsletter-consent input {
+  width: auto;
+  margin: 4px 0 0 !important;
+}
+.jld-newsletter a {
+  color: white !important;
+  text-decoration: underline;
+}
+.jld-newsletter-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  left: -10000px;
+}
+@media (max-width: 700px) {
+  .jld-promotions,
+  .jld-newsletter {
+    padding: 48px 20px;
+  }
+  .jld-newsletter-fields {
+    grid-template-columns: 1fr;
+  }
+  .jld-offers-grid {
+    grid-template-columns: 1fr;
+  }
+}
