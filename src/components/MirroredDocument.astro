@@ -968,10 +968,14 @@ const nativeBodyShell = new Set(["/servicios/", "/sucursales/", "/contacto/"]).h
         border-radius: 999px;
       }
 
+      .olivia-chat__body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+
       .olivia-chat__messages {
         min-height: 170px;
-        flex: 1;
-        overflow-y: auto;
         padding: 16px;
         background: #171717;
       }
@@ -1201,7 +1205,7 @@ const nativeBodyShell = new Set(["/servicios/", "/sucursales/", "/contacto/"]).h
   </head>
   <body id="top" class={page.bodyClass || undefined}>
     <ClientBoot client:load route={canonicalPathForLocale(page.route, locale)} />
-    <OliviaChat client:load />
+    <OliviaChat client:load language={locale} />
     {!hasBodyH1 && <h1 class="jld-visually-hidden">{pageHeading}</h1>}
     {nativeBodyShell ? (
       <>
