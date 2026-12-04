@@ -44,8 +44,19 @@ for (const [value, id] of media) {
     signal: AbortSignal.timeout(60000),
   });
   if (!response.ok) throw new Error(`CMS image ${id} is unavailable.`);
-  await writeFile(`dist/_cms/${id}`, Buffer.from(await response.arrayBuffer()));
-  media.set(value, `/_cms/${id}`);
+  const extension = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/avif": "avif",
+  }[response.headers.get("content-type")?.split(";")[0]];
+  if (!extension) throw new Error(`CMS image ${id} has an unsupported format.`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  const filename = `${id}.${hash}.${extension}`;
+  await writeFile(`dist/_cms/${filename}`, bytes);
+  media.set(value, `/_cms/${filename}`);
 }
 async function visit(directory) {
   for (const file of await readdir(directory, { withFileTypes: true })) {
