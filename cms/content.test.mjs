@@ -9,6 +9,16 @@ import {
 
 const html =
   '<!doctype html><html><head><title>Mi salón</title><meta name="description" content="Belleza"><style>body{color:red}</style><script>window.secret="test"</script></head><body><h1>Hola &amp; estilo</h1><p>Un <strong>gran</strong> salón.</p><img src="data:image/svg+xml;base64,abc" data-src="/photo.webp" data-srcset="/photo-small.webp 300w" alt="Cabello"><a href="/contacto/" onclick="alert(1)">Reserva</a><form action="/book"><input placeholder="Tu nombre"></form></body></html>';
+test("adding a marketing module preserves the identities of existing editable content", () => {
+  const original = editDocument(html).entries;
+  const updated = editDocument(
+    html.replace(
+      "<h1>",
+      '<section data-jld-managed="marketing"><p>Hola &amp; estilo</p></section><h1>',
+    ),
+  ).entries;
+  assert.deepEqual(updated, original);
+});
 test("indexes lazy images, links, input placeholders and stable text without indexing scripts or styles", () => {
   const first = editDocument(html).entries,
     second = editDocument(html).entries;

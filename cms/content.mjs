@@ -182,6 +182,7 @@ export function editDocument(
     return [node];
   }
   function walk(node) {
+    if (attr(node, "data-jld-managed") === "marketing") return;
     if (skip.has(node.tagName)) return;
     if (/^h[1-6]$/.test(node.tagName))
       section =
@@ -364,6 +365,12 @@ export function previewDocument(html, changes, site, mediaUrl, origin) {
         attr(child, "href").startsWith("/_astro/")
       )
         setAttr(child, "href", origin + "/site-assets" + attr(child, "href"));
+      if (
+        child.tagName === "link" &&
+        attr(child, "rel") === "stylesheet" &&
+        attr(child, "href") === "/marketing-site.css"
+      )
+        setAttr(child, "href", origin + "/site-assets/marketing-site.css");
       strip(child);
     }
   }

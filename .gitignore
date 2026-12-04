@@ -29,3 +29,5 @@ pnpm-debug.log*
 !.env.example
 cms/.migration/
 cms/.snapshot/
+cms/studio/public/mindmap.js
+cms/studio/public/mindmap.css

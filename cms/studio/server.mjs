@@ -9,6 +9,8 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { previewDocument, validateValue, mediaId } from "../content.mjs";
+import { createMarketing } from "./marketing.mjs";
+import { createEditorial } from "./editorial.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 class HttpError extends Error {
@@ -59,6 +61,26 @@ export function createStudioServer(config) {
       );
     return response.status === 204 ? {} : await response.json();
   }
+  const marketing = createMarketing({
+    cms,
+    origin: config.origin,
+    secret: config.newsletterSecret || config.secret,
+    fetcher: request,
+  });
+  const editorial = createEditorial({ cms, fetcher: request });
+  const publicAttempts = new Map();
+  const publicOrigin = (origin) =>
+    origin === config.origin ||
+    [
+      "https://www.jeanlouisdavid.com.mx",
+      "https://jeanlouisdavid.com.mx",
+      "https://jeanlouisdavid-git-dev-olivier-steineur.vercel.app",
+    ].includes(origin) ||
+    /^https:\/\/jeanlouisdavid-[a-z0-9-]+-olivier-steineur\.vercel\.app$/.test(
+      origin || "",
+    ) ||
+    (!config.secure &&
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || ""));
   function seal(data) {
     const iv = randomBytes(12),
       cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -93,9 +115,12 @@ export function createStudioServer(config) {
     }
   }
   function cookie(res, s) {
+    const sealed = s ? seal(s) : "";
+    if (sealed.length > 3800)
+      throw new HttpError(500, "No se pudo guardar la sesión de forma segura.");
     res.setHeader(
       "Set-Cookie",
-      `jld_studio=${s ? seal(s) : ""}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${s ? 28800 : 0}${config.secure ? "; Secure" : ""}`,
+      `jld_studio=${sealed}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${s ? 28800 : 0}${config.secure ? "; Secure" : ""}`,
     );
   }
   async function identity(req, res) {
@@ -124,9 +149,9 @@ export function createStudioServer(config) {
     }
     return Buffer.concat(chunks);
   }
-  async function json(req) {
+  async function json(req, limit) {
     try {
-      return JSON.parse((await body(req)).toString());
+      return JSON.parse((await body(req, limit)).toString());
     } catch (e) {
       if (e.status) throw e;
       throw new HttpError(400, "Solicitud no válida.");
@@ -156,6 +181,130 @@ export function createStudioServer(config) {
       const url = new URL(req.url, "http://localhost"),
         path = url.pathname;
       if (path === "/health") return send(res, { ok: true });
+      const publicRoute =
+        path.startsWith("/public/") ||
+        path.startsWith("/newsletter/") ||
+        path.startsWith("/unsubscribe/");
+      if (publicRoute) {
+        const origin = req.headers.origin;
+        if (origin && publicOrigin(origin)) {
+          res.setHeader("Access-Control-Allow-Origin", origin);
+          res.setHeader("Vary", "Origin");
+          res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+          res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        }
+        if (req.method === "OPTIONS") {
+          if (!publicOrigin(origin))
+            throw new HttpError(403, "Origen no autorizado.");
+          res.writeHead(204);
+          return res.end();
+        }
+        if (path === "/public/promotions" && req.method === "GET")
+          return send(res, {
+            promotions: await marketing.publicPromotions(
+              config.publicReadToken,
+              ["es", "en", "fr"].includes(url.searchParams.get("locale"))
+                ? url.searchParams.get("locale")
+                : "es",
+            ),
+          });
+        if (path === "/public/newsletter/subscribe" && req.method === "POST") {
+          if (!publicOrigin(origin))
+            throw new HttpError(403, "Origen no autorizado.");
+          const ip = String(
+              req.headers["x-forwarded-for"] || req.socket.remoteAddress,
+            ).split(",")[0],
+            rate = publicAttempts.get(ip) || { count: 0, at: Date.now() };
+          if (Date.now() - rate.at > 60000) {
+            rate.count = 0;
+            rate.at = Date.now();
+          }
+          if (++rate.count > 10)
+            throw new HttpError(
+              429,
+              "Espera un minuto antes de volver a intentarlo.",
+            );
+          publicAttempts.set(ip, rate);
+          if (publicAttempts.size > 5000)
+            for (const [k, v] of publicAttempts)
+              if (Date.now() - v.at > 60000) publicAttempts.delete(k);
+          return send(
+            res,
+            await marketing.subscribe(
+              config.captureToken,
+              await json(req, 10000),
+              "website",
+            ),
+          );
+        }
+        const newsletter = /^\/newsletter\/([a-f0-9-]{36})$/.exec(path);
+        if (newsletter && req.method === "GET") {
+          const { html } = await marketing.newsletterHtml(
+            config.publicReadToken,
+            newsletter[1],
+            true,
+          );
+          res.setHeader(
+            "Content-Security-Policy",
+            "default-src 'none'; img-src 'self' https:; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+          );
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          return res.end(html);
+        }
+        const publicMedia = /^\/public\/media\/([a-f0-9-]{36})$/.exec(path);
+        if (publicMedia && req.method === "GET") {
+          if (
+            !(await marketing.publicMediaAllowed(
+              config.publicReadToken,
+              publicMedia[1],
+            ))
+          )
+            throw new HttpError(404, "Imagen no disponible.");
+          const response = await request(
+            config.cms + "/assets/" + publicMedia[1],
+            {
+              headers: { Authorization: "Bearer " + config.publicReadToken },
+              signal: AbortSignal.timeout(60000),
+            },
+          );
+          const type = response.headers.get("content-type");
+          if (
+            !response.ok ||
+            !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+              type,
+            )
+          )
+            throw new HttpError(404, "Imagen no disponible.");
+          res.writeHead(200, { "Content-Type": type });
+          return res.end(Buffer.from(await response.arrayBuffer()));
+        }
+        const unsubscribe = /^\/unsubscribe\/([a-f0-9.]+)$/.exec(path);
+        if (unsubscribe) {
+          marketing.verifyUnsubscribe(unsubscribe[1]);
+          let complete = false;
+          if (req.method === "POST") {
+            if (!publicOrigin(origin))
+              throw new HttpError(403, "Origen no autorizado.");
+            const input = new URLSearchParams(
+              (await body(req, 1000)).toString(),
+            );
+            if (input.get("confirm") !== "yes")
+              throw new HttpError(422, "Confirma la baja.");
+            await marketing.unsubscribe(config.captureToken, unsubscribe[1]);
+            complete = true;
+          } else if (req.method !== "GET")
+            throw new HttpError(405, "Método no permitido.");
+          res.setHeader(
+            "Content-Security-Policy",
+            "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+          );
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          return res.end(
+            `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Newsletter · Jean Louis David</title><body style="font:18px/1.6 Arial;padding:40px;max-width:620px;margin:auto"><h1>Jean Louis David México</h1>${complete ? "<p>Ya no recibirás nuestra newsletter.</p>" : `<p>Confirma que deseas dejar de recibir nuestra newsletter.</p><form method="POST"><input type="hidden" name="confirm" value="yes"><button type="submit">Confirmar baja</button></form>`}</body></html>`,
+          );
+        }
+        throw new HttpError(404, "No encontrado.");
+      }
       if (!["GET", "HEAD"].includes(req.method)) {
         if (req.headers.origin !== config.origin)
           throw new HttpError(403, "Origen no autorizado.");
@@ -218,6 +367,7 @@ export function createStudioServer(config) {
       }
       if (path === "/api/logout" && req.method === "POST") {
         const s = session(req);
+        if (s?.mail) await marketing.disconnect(s);
         if (s)
           await cms("/auth/logout", null, "POST", {
             refresh_token: s.refresh,
@@ -230,6 +380,10 @@ export function createStudioServer(config) {
         "/app.js": "app.js",
         "/styles.css": "styles.css",
         "/editor-frame.js": "editor-frame.js",
+        "/marketing-ui.js": "marketing-ui.js",
+        "/marketing.css": "marketing.css",
+        "/mindmap.js": "mindmap.js",
+        "/mindmap.css": "mindmap.css",
       };
       if (files[path] && req.method === "GET") {
         const type = path.endsWith(".js")
@@ -247,6 +401,119 @@ export function createStudioServer(config) {
           preview: config.preview,
           production: "https://www.jeanlouisdavid.com.mx/",
         });
+      const editorialRoute =
+        /^\/api\/editorial\/(access|maps(?:\/delete)?|drafts(?:\/(?:prepare|delete))?)$/.exec(
+          path,
+        );
+      if (editorialRoute) {
+        const route = editorialRoute[1];
+        if (
+          !(
+            (req.method === "GET" &&
+              ["access", "maps", "drafts"].includes(route)) ||
+            (req.method === "POST" && route !== "access")
+          )
+        )
+          throw new HttpError(405, "Método no permitido.");
+        return send(
+          res,
+          await editorial.execute(
+            s,
+            route,
+            req.method,
+            req.method === "POST" ? await json(req, 600000) : undefined,
+          ),
+        );
+      }
+      const marketingRoute =
+        /^\/api\/(promotions|newsletters)(?:\/([a-f0-9-]{36}))?(?:\/(publish|unpublish|delete|preview|export|send))?$/.exec(
+          path,
+        );
+      if (marketingRoute) {
+        const [, kind, id, action] = marketingRoute;
+        if (!id && req.method === "GET")
+          return send(res, await marketing.list(kind, s.access));
+        if (!id && req.method === "POST")
+          return send(
+            res,
+            await marketing.save(kind, s.access, await json(req, 150000)),
+          );
+        if (
+          id &&
+          req.method === "POST" &&
+          ["publish", "unpublish", "delete"].includes(action)
+        ) {
+          const input = { ...(await json(req)), id };
+          return send(
+            res,
+            await marketing[action === "delete" ? "remove" : action](
+              kind,
+              s.access,
+              input,
+            ),
+          );
+        }
+        if (
+          id &&
+          kind === "newsletters" &&
+          req.method === "GET" &&
+          ["preview", "export"].includes(action)
+        ) {
+          const { html } = await marketing.newsletterHtml(
+            s.access,
+            id,
+            action === "export",
+          );
+          res.setHeader(
+            "Content-Security-Policy",
+            "default-src 'none'; img-src 'self' https:; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'",
+          );
+          if (action === "export")
+            res.setHeader(
+              "Content-Disposition",
+              'attachment; filename="jld-newsletter.html"',
+            );
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          return res.end(
+            action === "preview"
+              ? html.replaceAll(
+                  config.origin + "/public/media/",
+                  config.origin + "/media/",
+                )
+              : html,
+          );
+        }
+        if (
+          id &&
+          kind === "newsletters" &&
+          action === "send" &&
+          req.method === "POST"
+        )
+          return send(
+            res,
+            await marketing.send(s.access, s, { ...(await json(req)), id }),
+          );
+        throw new HttpError(405, "Método no permitido.");
+      }
+      if (path === "/api/subscribers" && req.method === "GET")
+        return send(res, await marketing.subscribers(s.access));
+      if (path === "/api/subscribers" && req.method === "POST")
+        return send(
+          res,
+          await marketing.subscribe(s.access, await json(req, 10000), "studio"),
+        );
+      if (path === "/api/newsletter/mail" && req.method === "GET")
+        return send(res, await marketing.connection(s));
+      if (path === "/api/newsletter/mail/connect" && req.method === "POST") {
+        const result = await marketing.connect(s, await json(req));
+        cookie(res, s);
+        return send(res, result);
+      }
+      if (path === "/api/newsletter/mail/disconnect" && req.method === "POST") {
+        const result = await marketing.disconnect(s);
+        cookie(res, s);
+        return send(res, result);
+      }
       if (path === "/api/pages" && req.method === "GET") {
         const data = (
           await cms(
@@ -445,17 +712,17 @@ export function createStudioServer(config) {
         );
       }
       const asset =
-        /^\/site-assets\/_astro\/([a-zA-Z0-9._-]+\.(?:css|woff2?|ttf))$/.exec(
+        /^\/site-assets\/(?:(_astro\/[a-zA-Z0-9._-]+\.(?:css|woff2?|ttf))|(marketing-site\.css))$/.exec(
           path,
         );
       if (asset && req.method === "GET") {
         let bytes;
         try {
-          bytes = await readFile(join(here, "assets", "_astro", asset[1]));
+          bytes = await readFile(join(here, "assets", asset[1] || asset[2]));
         } catch {
           throw new HttpError(404, "Recurso no disponible.");
         }
-        if (asset[1].endsWith(".css"))
+        if ((asset[1] || asset[2]).endsWith(".css"))
           bytes = Buffer.from(
             bytes
               .toString()
@@ -465,7 +732,7 @@ export function createStudioServer(config) {
               ),
           );
         res.writeHead(200, {
-          "Content-Type": asset[1].endsWith(".css")
+          "Content-Type": (asset[1] || asset[2]).endsWith(".css")
             ? "text/css; charset=utf-8"
             : "font/woff2",
         });
@@ -541,6 +808,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     preview: process.env.STUDIO_PREVIEW_URL,
     hook: process.env.VERCEL_PREVIEW_DEPLOY_HOOK,
     bypass: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+    publicReadToken: process.env.JLD_PUBLIC_READ_TOKEN,
+    captureToken: process.env.NEWSLETTER_CAPTURE_TOKEN,
+    newsletterSecret: process.env.NEWSLETTER_SECRET,
     pages,
   });
   server.listen(Number(process.env.PORT) || 3000, "0.0.0.0", () =>

@@ -37,13 +37,13 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(base);
-  await page.locator("[name=email]").fill(credentials.email);
-  await page.locator("[name=password]").fill(credentials.password);
+  await page.locator("#login [name=email]").fill(credentials.email);
+  await page.locator("#login [name=password]").fill(credentials.password);
   await page.locator("#login button").click();
   await page.locator(".page-card").first().waitFor({ timeout: 30000 });
   for (const locale of ["en", "fr", "es"]) {
     await page.locator("#locale").selectOption(locale);
-    assert.equal(await page.locator(".page-card").count(), 11);
+    assert.equal(await page.locator(".page-card").count(), 12);
   }
   await page.waitForFunction(
     () =>

@@ -23,6 +23,8 @@ try {
     "cms/content.mjs",
     "cms/.snapshot/pages.json",
     "cms/studio/server.mjs",
+    "cms/studio/marketing.mjs",
+    "cms/studio/editorial.mjs",
     "cms/studio/Dockerfile",
     "cms/studio/package.json",
     "cms/studio/package-lock.json",
@@ -35,6 +37,10 @@ try {
     recursive: true,
     filter: (path) => !path.endsWith(".js"),
   });
+  await cp(
+    "public/marketing-site.css",
+    join(stage, "cms/studio/assets/marketing-site.css"),
+  );
   const deploy = spawnSync(
     "railway",
     [

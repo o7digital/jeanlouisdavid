@@ -1,0 +1,14 @@
+---
+import {localizedPath,type Locale} from '../lib/i18n';
+const {locale='es',full=false}=Astro.props as {locale:Locale;full?:boolean};
+const copy={es:{title:'Tu próximo look, una razón más.',intro:'Descubre las promociones y ofertas de nuestros salones.',all:'Ver todas las promociones',empty:'Estamos preparando nuevas ofertas para ti.',loading:'Cargando promociones…'},en:{title:'Your next look. One more reason.',intro:'Discover offers and promotions at our salons.',all:'See all offers',empty:'New offers are on their way.',loading:'Loading offers…'},fr:{title:'Votre prochain look, une raison de plus.',intro:'Découvrez les offres et promotions de nos salons.',all:'Voir toutes les offres',empty:'De nouvelles offres arrivent bientôt.',loading:'Chargement des offres…'}}[locale];
+---
+<section class:list={['jld-promotions',{ 'jld-promotions--full':full}]} data-jld-managed="marketing" data-jld-promotions data-locale={locale} data-featured={!full} data-empty={copy.empty} aria-labelledby={'offers-title-'+locale}>
+ <div class="jld-marketing-inner"><span class="jld-marketing-eyebrow">JEAN LOUIS DAVID MÉXICO</span>
+ {full?<h1 id={'offers-title-'+locale}>{copy.title}</h1>:<h2 id={'offers-title-'+locale}>{copy.title}</h2>}
+ <p>{copy.intro}</p><div class="jld-offers-grid" data-offers-grid></div><p data-offers-status aria-live="polite">{copy.loading}</p>
+ {!full&&<a class="jld-offer-link" href={localizedPath('/promociones/',locale)}>{copy.all}</a>}
+ </div>
+</section>
+<link rel="stylesheet" href="/marketing-site.css" />
+<script is:inline src="/marketing-site.js" defer></script>

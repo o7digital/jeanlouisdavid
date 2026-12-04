@@ -1,0 +1,6 @@
+---
+import MirroredDocument from '../components/MirroredDocument.astro';
+import {getMirroredPage} from '../lib/mirror';
+const page={...getMirroredPage('/servicios/'),route:'/promociones/'};
+---
+<MirroredDocument page={page} locale="es" />

@@ -7,7 +7,7 @@ export const GET: APIRoute = () => {
   const updatedAt = new Date().toISOString().split("T")[0];
   const urlEntries = Array.from(
     new Set(
-      MIRRORED_PAGES.flatMap((page) =>
+      [...MIRRORED_PAGES,{route:'/promociones/'}].flatMap((page) =>
         SUPPORTED_LOCALES.map((locale) => localizedPath(canonicalPath(page.route), locale)),
       ),
     ),

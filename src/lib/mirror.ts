@@ -128,6 +128,10 @@ function normalizeLegacyPath(value: string): string {
 
 function normalizeInternalLinks(markup: string): string {
   let normalized = markup;
+  // The Astro snapshot has no WordPress/PHP cache backend.
+  normalized = normalized.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (script) =>
+    script.includes("/litespeed-cache/guest.vary.php") ? "" : script,
+  );
 
   // Repair malformed LiteSpeed critical CSS escape sequences from the mirror.
   normalized = normalized.replace(/<meta charset=(["'])UTF-8\1\s*\/>\s*20/gi, () => "\\20");

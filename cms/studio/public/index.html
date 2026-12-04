@@ -6,6 +6,8 @@
     <meta name="robots" content="noindex,nofollow" />
     <title>Jean Louis David · Studio</title>
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/marketing.css" />
+    <link rel="stylesheet" href="/mindmap.css" />
     <script src="/app.js" type="module"></script>
   </head>
   <body>
@@ -45,6 +47,9 @@
         <nav>
           <button data-view="pages" class="active">Páginas y contenidos</button
           ><button data-view="media">Biblioteca de imágenes</button
+          ><button data-view="promotions">Promociones y ofertas</button
+          ><button data-view="newsletters">Newsletter y suscriptores</button
+          ><button data-view="mindmap">Mapa mental · Temas</button
           ><button data-view="guide">Cómo usar el Studio</button>
         </nav>
         <div class="sidebar-bottom">
@@ -209,6 +214,386 @@
           <p>JPG, PNG o WebP · Máximo 10 MB por imagen</p>
           <div id="media-grid" class="media-grid"></div>
         </section>
+        <section id="promotions-view" class="view marketing-view" hidden>
+          <div class="marketing-heading">
+            <div>
+              <span class="eyebrow">PROMOCIONES Y OFERTAS</span>
+              <h1>Un motivo para volver.</h1>
+              <p>
+                Prepara tus ofertas, elige sus fechas y publícalas en el sitio.
+              </p>
+            </div>
+            <button id="offer-new" class="primary">Nueva promoción</button>
+          </div>
+          <div class="marketing-layout">
+            <aside id="offers-list" class="record-list"></aside>
+            <div id="offer-editor" class="marketing-editor" hidden>
+              <span id="offer-status" class="marketing-status"></span>
+              <form id="offer-form">
+                <div class="marketing-fields">
+                  <label class="wide"
+                    >Título<input name="title" maxlength="160" required
+                  /></label>
+                  <label
+                    >Tipo<select name="kind">
+                      <option value="promotion">Promoción</option>
+                      <option value="offer">Oferta</option>
+                    </select></label
+                  >
+                  <label
+                    >Idioma<select name="locale">
+                      <option value="es">Español</option>
+                      <option value="en">English</option>
+                      <option value="fr">Français</option>
+                    </select></label
+                  >
+                  <label class="wide"
+                    >Resumen<textarea
+                      name="summary"
+                      rows="3"
+                      maxlength="500"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Precio promocional · MXN<input
+                      name="price"
+                      type="number"
+                      min="0"
+                      step="0.01" /></label
+                  ><label
+                    >Precio original · MXN<input
+                      name="original_price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                  /></label>
+                  <label
+                    >Válida desde<input name="starts_on" type="date" /></label
+                  ><label
+                    >Válida hasta<input name="ends_on" type="date"
+                  /></label>
+                  <label
+                    >Código promocional<input
+                      name="coupon"
+                      maxlength="60" /></label
+                  ><label
+                    >Salón<select name="location">
+                      <option value="all">Todos los salones</option>
+                      <option value="Santa Fe">Santa Fe</option>
+                      <option value="Polanco">Polanco</option>
+                    </select></label
+                  >
+                  <div class="wide">
+                    <label>Imagen</label
+                    ><input id="offer-image" name="image" type="hidden" />
+                    <div
+                      id="offer-image-preview"
+                      class="marketing-image-preview"
+                    ></div>
+                  </div>
+                  <button
+                    id="offer-image-picker"
+                    class="secondary"
+                    type="button"
+                  >
+                    Elegir imagen
+                  </button>
+                  <div class="wide">
+                    <label>Contenido</label>
+                    <div class="rich-toolbar">
+                      <button
+                        type="button"
+                        data-rich-target="offer-form"
+                        data-command="bold"
+                      >
+                        Negrita</button
+                      ><button
+                        type="button"
+                        data-rich-target="offer-form"
+                        data-command="italic"
+                      >
+                        Cursiva</button
+                      ><button
+                        type="button"
+                        data-rich-target="offer-form"
+                        data-command="insertUnorderedList"
+                      >
+                        Lista</button
+                      ><button
+                        type="button"
+                        data-rich-target="offer-form"
+                        data-command="createLink"
+                      >
+                        Enlace
+                      </button>
+                    </div>
+                    <div
+                      class="rich-editor"
+                      data-rich
+                      contenteditable="true"
+                      role="textbox"
+                      aria-label="Contenido de la promoción"
+                      aria-multiline="true"
+                    ></div>
+                  </div>
+                  <label class="wide"
+                    >Condiciones<textarea
+                      name="terms"
+                      maxlength="3000"
+                      rows="3"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Texto del botón<input
+                      name="cta_label"
+                      maxlength="100" /></label
+                  ><label
+                    >Enlace del botón<input name="cta_url" maxlength="2000"
+                  /></label>
+                  <label class="check-row wide"
+                    ><input name="featured" type="checkbox" />Destacar en la
+                    página de inicio</label
+                  >
+                </div>
+                <div class="marketing-actions">
+                  <button class="primary" type="submit">
+                    Guardar promoción</button
+                  ><button
+                    id="offer-publish"
+                    type="button"
+                    class="primary dark"
+                  >
+                    Publicar oferta</button
+                  ><button id="offer-unpublish" type="button" class="secondary">
+                    Retirar del sitio</button
+                  ><button id="offer-delete" type="button" class="quiet">
+                    Eliminar borrador
+                  </button>
+                </div>
+              </form>
+              <p class="marketing-hint">
+                Las fechas se aplican en horario de Ciudad de México. Las
+                ofertas vencidas dejan de mostrarse automáticamente.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="newsletters-view" class="view marketing-view" hidden>
+          <div class="marketing-heading">
+            <div>
+              <span class="eyebrow">NEWSLETTER</span>
+              <h1>Tu próximo capítulo.</h1>
+              <p>
+                Organiza tus campañas por mes, edita su contenido y comparte una
+                versión web con tus clientes.
+              </p>
+            </div>
+            <button id="campaign-new" class="primary">Añadir un mes</button>
+          </div>
+          <div class="marketing-layout">
+            <aside id="campaign-list" class="record-list"></aside>
+            <div id="campaign-editor" class="marketing-editor" hidden>
+              <span id="campaign-status" class="marketing-status"></span>
+              <form id="campaign-form">
+                <div class="marketing-fields">
+                  <label class="wide"
+                    >Nombre de la campaña<input
+                      name="title"
+                      maxlength="160"
+                      required /></label
+                  ><label>Mes<input name="month" type="month" required /></label
+                  ><label
+                    >Idioma<select name="locale">
+                      <option value="es">Español</option>
+                      <option value="en">English</option>
+                      <option value="fr">Français</option>
+                    </select></label
+                  >
+                  <label class="wide"
+                    >Asunto del correo<input
+                      name="subject"
+                      maxlength="160" /></label
+                  ><label class="wide"
+                    >Preencabezado<input
+                      name="preheader"
+                      maxlength="180" /></label
+                  ><label class="wide"
+                    >Título principal<input name="headline" maxlength="180"
+                  /></label>
+                  <div class="wide">
+                    <label>Imagen principal</label
+                    ><input id="campaign-hero" name="hero" type="hidden" />
+                    <div
+                      id="campaign-hero-preview"
+                      class="marketing-image-preview"
+                    ></div>
+                  </div>
+                  <button
+                    id="campaign-image-picker"
+                    type="button"
+                    class="secondary"
+                  >
+                    Elegir imagen
+                  </button>
+                  <div class="wide">
+                    <label>Contenido de la newsletter</label>
+                    <div class="rich-toolbar">
+                      <button
+                        type="button"
+                        data-rich-target="campaign-form"
+                        data-command="bold"
+                      >
+                        Negrita</button
+                      ><button
+                        type="button"
+                        data-rich-target="campaign-form"
+                        data-command="italic"
+                      >
+                        Cursiva</button
+                      ><button
+                        type="button"
+                        data-rich-target="campaign-form"
+                        data-command="insertUnorderedList"
+                      >
+                        Lista</button
+                      ><button
+                        type="button"
+                        data-rich-target="campaign-form"
+                        data-command="createLink"
+                      >
+                        Enlace
+                      </button>
+                    </div>
+                    <div
+                      class="rich-editor"
+                      data-rich
+                      contenteditable="true"
+                      role="textbox"
+                      aria-label="Contenido de la newsletter"
+                      aria-multiline="true"
+                    ></div>
+                  </div>
+                  <label
+                    >Texto del botón<input
+                      name="cta_label"
+                      maxlength="100" /></label
+                  ><label
+                    >Enlace del botón<input name="cta_url" maxlength="2000"
+                  /></label>
+                  <div class="wide">
+                    <h3>Promociones incluidas</h3>
+                    <div id="campaign-offers"></div>
+                  </div>
+                </div>
+                <div class="marketing-actions">
+                  <button type="submit" class="primary">
+                    Guardar newsletter</button
+                  ><button
+                    id="campaign-preview"
+                    type="button"
+                    class="secondary"
+                  >
+                    Ver vista previa</button
+                  ><button
+                    id="campaign-publish"
+                    type="button"
+                    class="primary dark"
+                  >
+                    Publicar versión web</button
+                  ><button id="campaign-duplicate" type="button" class="quiet">
+                    Duplicar</button
+                  ><button
+                    id="campaign-unpublish"
+                    type="button"
+                    class="secondary"
+                  >
+                    Retirar versión web</button
+                  ><button id="campaign-delete" type="button" class="quiet">
+                    Eliminar borrador
+                  </button>
+                </div>
+              </form>
+              <div class="marketing-actions">
+                <a
+                  id="campaign-public-link"
+                  class="secondary"
+                  target="_blank"
+                  rel="noopener"
+                  hidden
+                  >Abrir enlace público</a
+                ><a id="campaign-export" class="secondary" hidden
+                  >Exportar HTML publicado</a
+                ><button id="campaign-send" class="secondary">
+                  Enviar a suscriptores
+                </button>
+              </div>
+              <iframe
+                id="newsletter-preview"
+                class="newsletter-frame"
+                title="Vista previa de la newsletter"
+                sandbox="allow-same-origin"
+              ></iframe>
+            </div>
+          </div>
+          <section class="subscribers-panel">
+            <div class="marketing-heading">
+              <div>
+                <span class="eyebrow">TU COMUNIDAD</span>
+                <h2>
+                  Suscriptores · <span id="subscriber-count">0</span> activos
+                </h2>
+              </div>
+              <button id="subscriber-csv" class="secondary">
+                Exportar CSV
+              </button>
+            </div>
+            <form id="subscriber-form" class="subscriber-form">
+              <label>Nombre<input name="name" maxlength="150" /></label
+              ><label
+                >Email<input
+                  name="email"
+                  type="email"
+                  required
+                  maxlength="254" /></label
+              ><label
+                >Idioma<select name="locale">
+                  <option value="es">ES</option>
+                  <option value="en">EN</option>
+                  <option value="fr">FR</option>
+                </select></label
+              ><button class="primary" type="submit">Añadir suscriptor</button
+              ><label class="check-row"
+                ><input name="consent" type="checkbox" required />Confirmo que
+                esta persona aceptó recibir la newsletter de Jean Louis
+                David.</label
+              >
+            </form>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Email</th>
+                  <th>Idioma</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="subscribers-body"></tbody>
+            </table>
+          </section>
+        </section>
+        <section id="mindmap-view" class="view marketing-view" hidden>
+          <div class="marketing-heading">
+            <div>
+              <span class="eyebrow">MAPA MENTAL · TEMAS</span>
+              <h1>Dale forma a tus ideas.</h1>
+              <p>
+                El editor O7, en un espacio propio de Jean Louis David. Crea
+                temas, conecta ideas y prepara tus próximos contenidos.
+              </p>
+            </div>
+          </div>
+          <div id="mindmap-host" class="mindmap-host"></div>
+        </section>
         <section id="guide-view" class="view guide" hidden>
           <span class="eyebrow">GUÍA RÁPIDA</span>
           <h1>De la idea al sitio.</h1>
@@ -249,6 +634,49 @@
         <button id="close-media" class="quiet">Cerrar</button>
       </div>
       <div id="media-picker" class="media-grid"></div>
+    </dialog>
+    <dialog id="marketing-media">
+      <div class="dialog-heading">
+        <h2>Elige una imagen</h2>
+        <button id="marketing-media-close" class="quiet">Cerrar</button>
+      </div>
+      <div id="marketing-media-grid" class="media-grid"></div>
+    </dialog>
+    <dialog id="newsletter-send-dialog">
+      <div class="dialog-heading">
+        <h2>Enviar newsletter</h2>
+        <button id="send-close" class="quiet">Cerrar</button>
+      </div>
+      <p id="mail-state"></p>
+      <form id="mail-connect-form" class="mail-connect-grid">
+        <label
+          >Correo Olivia One<input
+            name="email"
+            type="email"
+            autocomplete="username"
+            required /></label
+        ><label
+          >Contraseña<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required /></label
+        ><label class="check-row wide"
+          ><input name="privacyAccepted" type="checkbox" required />Acepto
+          conectar mi buzón para enviar los mensajes que confirme.</label
+        ><button type="submit" class="secondary">Conectar buzón</button>
+      </form>
+      <button id="mail-disconnect" class="quiet" hidden>
+        Desconectar buzón
+      </button>
+      <p>
+        Selecciona los suscriptores con consentimiento activo. La confirmación
+        siguiente inicia el envío.
+      </p>
+      <div id="send-recipients" class="send-recipients"></div>
+      <button id="send-confirm" class="primary">
+        Revisar y confirmar envío
+      </button>
     </dialog>
   </body>
 </html>

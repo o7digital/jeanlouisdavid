@@ -8,6 +8,7 @@
     "dist",
     "public",
     "mirror",
+    "cms/studio/public/mindmap.js",
     "node_modules"
   ],
   "compilerOptions": {

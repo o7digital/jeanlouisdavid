@@ -1,4 +1,10 @@
+import { initMarketingUi } from "/marketing-ui.js";
 const $ = (id) => document.getElementById(id);
+let modulesDirty = false,
+  modulesReady = false;
+addEventListener("jld:dirty", (event) => {
+  modulesDirty = event.detail === true;
+});
 let pages = [],
   current = null,
   entries = [],
@@ -12,6 +18,7 @@ const names = {
   "/nosotros/": "Nosotros",
   "/sucursales/": "Sucursales",
   "/servicios/": "Servicios",
+  "/promociones/": "Promociones y ofertas",
   "/contacto/": "Contacto",
   "/colecciones/": "Colecciones",
   "/privacidad/": "Privacidad",
@@ -44,14 +51,24 @@ async function api(path, method = "GET", data) {
   return result;
 }
 function changed() {
-  return Object.keys(pending).length > 0;
+  return Object.keys(pending).length > 0 || modulesDirty;
 }
 function view(name) {
-  for (const key of ["pages", "editor", "media", "guide"])
+  $("notice").hidden = true;
+  for (const key of [
+    "pages",
+    "editor",
+    "media",
+    "guide",
+    "promotions",
+    "newsletters",
+    "mindmap",
+  ])
     $(key + "-view").hidden = key !== name;
   document
     .querySelectorAll("[data-view]")
     .forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  dispatchEvent(new CustomEvent("jld:view", { detail: name }));
 }
 const pageName = (p) =>
   names[p.path.replace(/^\/(en|fr)(?=\/)/, "")] || p.title.split(" - ")[0];
@@ -93,9 +110,13 @@ async function start() {
   try {
     const session = await api("/api/session");
     $("user-name").textContent = session.name;
+    await loadPages();
+    if (!modulesReady) {
+      initMarketingUi({ api, notice, view, user: session.name });
+      modulesReady = true;
+    }
     $("login-view").hidden = true;
     $("workspace").hidden = false;
-    await loadPages();
   } catch (e) {
     if (!$("workspace").hidden) notice(e.message, true);
   }

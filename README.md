@@ -39,4 +39,4 @@ Le e-commerce sera raccorde plus tard a WordPress (headless/API ou integration h
 
 ## Administration des contenus
 
-La branche `dev` utilise désormais Directus sur Railway et JLD Studio pour l’édition visuelle des 33 pages. Voir [le guide du CMS](cms/README.md) pour les accès, les brouillons, les déploiements et la migration DatoCMS.
+La branche `dev` utilise désormais Directus sur Railway et JLD Studio pour l’édition visuelle des 36 pages. Voir [le guide du CMS](cms/README.md) pour les accès, les brouillons, les déploiements et la migration DatoCMS.

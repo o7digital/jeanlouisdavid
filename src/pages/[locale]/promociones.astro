@@ -1,0 +1,8 @@
+---
+import MirroredDocument from '../../components/MirroredDocument.astro';
+import {getMirroredPage} from '../../lib/mirror';
+import {NON_DEFAULT_LOCALES} from '../../lib/i18n';
+export function getStaticPaths(){return NON_DEFAULT_LOCALES.map(locale=>({params:{locale},props:{locale}}));}
+const page={...getMirroredPage('/servicios/'),route:'/promociones/'};
+---
+<MirroredDocument page={page} locale={Astro.props.locale} />
