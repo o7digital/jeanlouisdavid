@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Jean Louis David · Studio</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <section id="login-view" class="login-view">
+      <div class="login-brand">
+        <span class="brand-mark">JEAN LOUIS DAVID</span>
+        <p>El estilo empieza<br />con tu visión.</p>
+        <span class="eyebrow">TU ESPACIO DE CREACIÓN</span>
+      </div>
+      <form id="login" class="login-card">
+        <span class="eyebrow">BIENVENIDO A TU STUDIO</span>
+        <h1>Tu marca.<br />En tus manos.</h1>
+        <p>Actualiza cada detalle de tu sitio desde un solo lugar.</p>
+        <label
+          >Correo electrónico<input
+            name="email"
+            type="email"
+            autocomplete="username"
+            required /></label
+        ><label
+          >Contraseña<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required /></label
+        ><button class="primary" type="submit">Entrar al Studio</button>
+        <p id="login-error" role="alert"></p>
+        <small>Jean Louis David México · o7digital</small>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <aside class="sidebar">
+        <a href="#pages" class="wordmark"
+          >JEAN LOUIS<br />DAVID<span>STUDIO MÉXICO</span></a
+        >
+        <div class="space-label">TU SITIO WEB</div>
+        <nav>
+          <button data-view="pages" class="active">Páginas y contenidos</button
+          ><button data-view="media">Biblioteca de imágenes</button
+          ><button data-view="guide">Cómo usar el Studio</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <a
+            href="https://www.jeanlouisdavid.com.mx/"
+            target="_blank"
+            rel="noopener"
+            >Ver sitio público</a
+          >
+          <p id="user-name"></p>
+          <button id="logout" class="quiet">Cerrar sesión</button
+          ><small>DESARROLLADO POR o7digital</small>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">JEAN LOUIS DAVID MÉXICO</span>
+            <p>Un espacio para darle vida a tu marca.</p>
+          </div>
+          <span class="environment">Entorno de desarrollo</span>
+        </header>
+        <div id="notice" role="status" hidden></div>
+        <section id="pages-view" class="view">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">CONTENIDO DEL SITIO</span>
+              <h1>Hazlo tuyo.</h1>
+              <p>
+                Elige una página. Haz clic sobre un texto o una imagen para
+                editarla.
+              </p>
+            </div>
+            <label class="locale-label"
+              >Idioma<select id="locale">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+              </select></label
+            >
+          </div>
+          <div class="stats">
+            <div>
+              <strong id="page-count">11</strong><span>Páginas por idioma</span>
+            </div>
+            <div><strong>3</strong><span>Idiomas disponibles</span></div>
+            <div>
+              <strong id="draft-count">0</strong
+              ><span>Páginas con borradores</span>
+            </div>
+          </div>
+          <div id="page-grid" class="page-grid"></div>
+        </section>
+        <section id="editor-view" class="view" hidden>
+          <div class="editor-heading">
+            <button id="back" class="quiet">Volver a páginas</button>
+            <div>
+              <h1 id="page-title"></h1>
+              <span id="page-path"></span>
+            </div>
+            <div class="editor-actions">
+              <button id="discard" class="secondary">Descartar borrador</button
+              ><button id="save" class="primary">Guardar borrador</button
+              ><button id="publish" class="primary dark">
+                Actualizar vista previa
+              </button>
+            </div>
+          </div>
+          <p class="editor-help">
+            Verde: textos editables · Azul: imágenes · Los borradores permanecen
+            privados. La actualización afecta únicamente a la vista previa de
+            desarrollo.
+          </p>
+          <div class="editor-layout">
+            <div class="preview-wrap">
+              <div class="device-bar">
+                <button data-width="100%" class="quiet">Escritorio</button
+                ><button data-width="390px" class="quiet">Móvil</button
+                ><button id="refresh" class="quiet">Recargar vista</button>
+              </div>
+              <iframe
+                id="preview"
+                title="Editor visual de la página"
+                sandbox="allow-scripts allow-same-origin"
+              ></iframe>
+            </div>
+            <aside class="inspector">
+              <div class="inspector-tabs">
+                <button id="tab-content" class="active">Contenido</button
+                ><button id="tab-seo">SEO</button>
+              </div>
+              <div id="content-panel">
+                <h2 id="field-title">Selecciona un contenido</h2>
+                <p id="field-help">
+                  Haz clic en el texto o la imagen dentro de la página. También
+                  puedes buscarlo aquí.
+                </p>
+                <input
+                  id="field-search"
+                  type="search"
+                  placeholder="Buscar texto, imagen o enlace"
+                  aria-label="Buscar campos"
+                />
+                <div id="field-list"></div>
+                <div id="field-editor" hidden>
+                  <label id="field-label" for="field-value">Contenido</label
+                  ><textarea id="field-value" rows="7"></textarea>
+                  <div id="rich-toolbar">
+                    <button data-format="strong" class="quiet">Negrita</button
+                    ><button data-format="em" class="quiet">Cursiva</button
+                    ><button data-format="br" class="quiet">Salto</button>
+                  </div>
+                  <button id="choose-image" class="secondary" hidden>
+                    Elegir de la biblioteca</button
+                  ><button id="apply" class="primary">
+                    Aplicar al borrador
+                  </button>
+                </div>
+              </div>
+              <div id="seo-panel" hidden>
+                <h2>Cómo te encuentran.</h2>
+                <p>
+                  Cuida el título y la descripción que se muestran en los
+                  buscadores.
+                </p>
+                <label>Título SEO<input id="seo-title" maxlength="160" /></label
+                ><small id="title-length"></small
+                ><label
+                  >Descripción SEO<textarea
+                    id="seo-description"
+                    rows="5"
+                    maxlength="400"
+                  ></textarea></label
+                ><small id="description-length"></small>
+                <div class="search-preview">
+                  <span>jeanlouisdavid.com.mx</span>
+                  <h3 id="search-title"></h3>
+                  <p id="search-description"></p>
+                </div>
+                <button id="apply-seo" class="primary">
+                  Aplicar SEO al borrador
+                </button>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <section id="media-view" class="view" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">BIBLIOTECA DE IMÁGENES</span>
+              <h1>Tu universo visual.</h1>
+              <p>Imágenes guardadas en tu CMS, listas para usar en el sitio.</p>
+            </div>
+            <label class="upload-button"
+              >Subir imagen<input
+                id="upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+            /></label>
+          </div>
+          <p>JPG, PNG o WebP · Máximo 10 MB por imagen</p>
+          <div id="media-grid" class="media-grid"></div>
+        </section>
+        <section id="guide-view" class="view guide" hidden>
+          <span class="eyebrow">GUÍA RÁPIDA</span>
+          <h1>De la idea al sitio.</h1>
+          <h2>1. Elige tu página e idioma</h2>
+          <p>
+            En Páginas y contenidos, selecciona español, inglés o francés. Cada
+            idioma se edita de forma independiente.
+          </p>
+          <h2>2. Edita directamente sobre la página</h2>
+          <p>
+            Haz clic en un texto para escribir sobre él. Para imágenes, enlaces
+            y textos alternativos, utiliza el panel derecho. Los cambios en
+            pantalla todavía no están guardados.
+          </p>
+          <h2>3. Guarda tu borrador</h2>
+          <p>
+            Guardar borrador conserva los cambios en el CMS sin mostrarlos en la
+            web. Puedes volver, revisarlos o descartarlos.
+          </p>
+          <h2>4. Actualiza la vista previa</h2>
+          <p>
+            Actualizar vista previa guarda y publica el contenido únicamente en
+            el entorno de desarrollo. Espera la confirmación del build. El
+            dominio público mantiene su versión actual.
+          </p>
+          <h2>Imágenes y SEO</h2>
+          <p>
+            La biblioteca permite subir fotografías y elegirlas desde el editor.
+            En SEO, edita el título y la descripción de cada página. Añade
+            textos alternativos descriptivos a tus imágenes.
+          </p>
+        </section>
+      </main>
+    </div>
+    <dialog id="media-dialog">
+      <div class="dialog-heading">
+        <h2>Elige tu imagen</h2>
+        <button id="close-media" class="quiet">Cerrar</button>
+      </div>
+      <div id="media-picker" class="media-grid"></div>
+    </dialog>
+  </body>
+</html>

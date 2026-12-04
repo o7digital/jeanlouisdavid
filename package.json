@@ -7,14 +7,17 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test tests/*.test.mjs",
-    "astro": "astro"
+    "test": "node --test tests/*.test.mjs cms/*.test.mjs cms/studio/*.test.mjs",
+    "astro": "astro",
+    "postbuild": "node cms/build.mjs && node cms/export-dato.mjs",
+    "test:cms": "node --test cms/*.test.mjs cms/studio/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "astro": "^5.17.1",
+    "parse5": "7.3.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },

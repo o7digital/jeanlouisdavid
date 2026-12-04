@@ -1,5 +1,5 @@
 import type { Locale } from "../lib/i18n";
-import { datoRequest, logDatoCmsDebug } from "../lib/datocms";
+import { readCmsCollection } from "../lib/directus";
 
 export type LocationCard = {
   title: string;
@@ -125,7 +125,7 @@ const LOCATIONS_PAGE_BY_LOCALE: Record<Locale, LocationsPageContent> = {
   },
 };
 
-type DatoSalon = {
+type CmsSalon = {
   name?: string | null;
   slug?: string | null;
   address?: string | null;
@@ -134,24 +134,10 @@ type DatoSalon = {
   order?: number | null;
 };
 
-type DatoSalonsResponse = {
-  allSalons?: DatoSalon[];
-};
-
-const SALONS_QUERY = `
-  query Salons {
-    allSalons(orderBy: order_ASC) {
-      name
-      slug
-      address
-      phone
-      googleMapUrl
-      order
-    }
-  }
-`;
-
-function splitAddressLines(address: string | null | undefined, fallback: [string, string, string]): [string, string, string] {
+function splitAddressLines(
+  address: string | null | undefined,
+  fallback: [string, string, string],
+): [string, string, string] {
   const normalized = address?.trim();
 
   if (!normalized) {
@@ -170,7 +156,10 @@ function splitAddressLines(address: string | null | undefined, fallback: [string
   ];
 }
 
-function mergeDatoSalons(fallback: LocationsPageContent, salons: DatoSalon[]): LocationsPageContent {
+function mergeCmsSalons(
+  fallback: LocationsPageContent,
+  salons: CmsSalon[],
+): LocationsPageContent {
   const fallbackBySlug = new Map([
     ["santa-fe", fallback.locations[0]],
     ["polanco", fallback.locations[1]],
@@ -186,25 +175,24 @@ function mergeDatoSalons(fallback: LocationsPageContent, salons: DatoSalon[]): L
 
     mergedLocations.push({
       ...fallbackLocation,
-      title: salon.name?.replace(/^Jean Louis David\s*/i, "").trim() || fallbackLocation.title,
-      addressLines: splitAddressLines(salon.address, fallbackLocation.addressLines),
+      title:
+        salon.name?.replace(/^Jean Louis David\s*/i, "").trim() ||
+        fallbackLocation.title,
+      addressLines: splitAddressLines(
+        salon.address,
+        fallbackLocation.addressLines,
+      ),
       phone: salon.phone?.trim() || fallbackLocation.phone,
     });
   }
 
   if (mergedLocations.length < 2) {
-    logDatoCmsDebug("salons fallback: not enough matching records", {
-      matched: mergedLocations.map((location) => location.title),
-      received: salons.map((salon) => ({
-        name: salon.name,
-        slug: salon.slug,
-        order: salon.order,
-      })),
-    });
     return fallback;
   }
 
-  const santaFeMapUrl = salons.find((salon) => salon.slug === "santa-fe")?.googleMapUrl?.trim();
+  const santaFeMapUrl = salons
+    .find((salon) => salon.slug === "santa-fe")
+    ?.googleMapUrl?.trim();
 
   return {
     ...fallback,
@@ -213,25 +201,17 @@ function mergeDatoSalons(fallback: LocationsPageContent, salons: DatoSalon[]): L
   };
 }
 
-export async function getLocationsPageContent(locale: Locale): Promise<LocationsPageContent> {
+export async function getLocationsPageContent(
+  locale: Locale,
+): Promise<LocationsPageContent> {
   const fallback = LOCATIONS_PAGE_BY_LOCALE[locale];
-  const data = await datoRequest<DatoSalonsResponse>(SALONS_QUERY);
-  const salons = data?.allSalons ?? [];
-
-  logDatoCmsDebug("salon records", {
-    locale,
-    total: salons.length,
-    records: salons.map((salon) => ({
-      name: salon.name,
-      slug: salon.slug,
-      order: salon.order,
-    })),
-  });
+  const salons = (await readCmsCollection<CmsSalon>("salons")).sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0),
+  );
 
   if (!salons.length) {
-    logDatoCmsDebug("salons fallback: no records returned", { locale });
     return fallback;
   }
 
-  return mergeDatoSalons(fallback, salons);
+  return mergeCmsSalons(fallback, salons);
 }

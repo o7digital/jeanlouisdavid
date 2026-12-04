@@ -1,5 +1,5 @@
 import type { Locale } from "../lib/i18n";
-import { getDatoPageByRoute } from "./pages";
+import { getCmsPageByRoute } from "./pages";
 
 type ContactFormField = {
   id: string;
@@ -296,9 +296,11 @@ const CONTACT_PAGE_BY_LOCALE: Record<Locale, ContactPageContent> = {
   },
 };
 
-export async function getContactPageContent(locale: Locale): Promise<ContactPageContent> {
+export async function getContactPageContent(
+  locale: Locale,
+): Promise<ContactPageContent> {
   const fallback = CONTACT_PAGE_BY_LOCALE[locale];
-  const page = await getDatoPageByRoute("/contacto/", locale);
+  const page = await getCmsPageByRoute("/contacto/", locale);
 
   if (!page) {
     return fallback;

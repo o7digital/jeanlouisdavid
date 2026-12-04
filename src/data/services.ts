@@ -1,5 +1,5 @@
 import type { Locale } from "../lib/i18n";
-import { datoRequest, logDatoCmsDebug } from "../lib/datocms";
+import { readCmsCollection } from "../lib/directus";
 
 export type ServiceItem = {
   label: string;
@@ -97,7 +97,11 @@ const SERVICES_PAGE_BY_LOCALE: Record<Locale, ServicesPageContent> = {
         items: [
           { label: "Peinado Corto", price: "$400", note: "(al oído)" },
           { label: "Peinado Mediano", price: "$490" },
-          { label: "Peinado Largo", price: "$550 - $650", note: "(a media espalda)" },
+          {
+            label: "Peinado Largo",
+            price: "$550 - $650",
+            note: "(a media espalda)",
+          },
           { label: "Peinado Extra Largo", price: "$720 - $800" },
           { label: "Peinado Recogido", price: "$800 - $900 - $1,100" },
         ],
@@ -173,7 +177,11 @@ const SERVICES_PAGE_BY_LOCALE: Record<Locale, ServicesPageContent> = {
         items: [
           { label: "Short Styling", price: "$400", note: "(ear length)" },
           { label: "Medium Styling", price: "$490" },
-          { label: "Long Styling", price: "$550 - $650", note: "(mid-back length)" },
+          {
+            label: "Long Styling",
+            price: "$550 - $650",
+            note: "(mid-back length)",
+          },
           { label: "Extra Long Styling", price: "$720 - $800" },
           { label: "Updo Styling", price: "$800 - $900 - $1,100" },
         ],
@@ -298,7 +306,7 @@ const SERVICES_PAGE_BY_LOCALE: Record<Locale, ServicesPageContent> = {
   },
 };
 
-type DatoStructuredText = {
+type CmsStructuredText = {
   value?: {
     document?: {
       children?: Array<{
@@ -310,39 +318,26 @@ type DatoStructuredText = {
   };
 };
 
-type DatoService = {
+type CmsService = {
   title?: string | null;
   slug?: string | null;
-  shortDescription?: DatoStructuredText | string | null;
+  shortDescription?: CmsStructuredText | string | null;
   order?: number | null;
   locale?: string | null;
 };
 
-type DatoServicesResponse = {
-  allServices?: DatoService[];
-};
-
-const SERVICES_QUERY = `
-  query Services {
-    allServices {
-      title
-      slug
-      shortDescription {
-        value
-      }
-      order
-      locale
-    }
-  }
-`;
-
-function structuredTextToPlainText(value: DatoStructuredText | string | null | undefined): string | undefined {
+function structuredTextToPlainText(
+  value: CmsStructuredText | string | null | undefined,
+): string | undefined {
   if (!value) return undefined;
   if (typeof value === "string") return value.trim() || undefined;
 
   const paragraphs = value.value?.document?.children ?? [];
   const text = paragraphs
-    .map((paragraph) => paragraph.children?.map((child) => child.value ?? "").join("") ?? "")
+    .map(
+      (paragraph) =>
+        paragraph.children?.map((child) => child.value ?? "").join("") ?? "",
+    )
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
@@ -350,7 +345,10 @@ function structuredTextToPlainText(value: DatoStructuredText | string | null | u
   return text || undefined;
 }
 
-function mergeDatoServices(fallback: ServicesPageContent, services: DatoService[]): ServicesPageContent {
+function mergeCmsServices(
+  fallback: ServicesPageContent,
+  services: CmsService[],
+): ServicesPageContent {
   const slugAliases = new Map([
     ["manicure-y-pedicure", "manicure-pedicure"],
     ["manicure-pedicure", "manicure-pedicure"],
@@ -377,56 +375,44 @@ function mergeDatoServices(fallback: ServicesPageContent, services: DatoService[
     mergedBySlug.set(slug, {
       ...fallbackSection,
       title: service.title?.trim() || fallbackSection.title,
-      note: structuredTextToPlainText(service.shortDescription) ?? fallbackSection.note,
+      note:
+        structuredTextToPlainText(service.shortDescription) ??
+        fallbackSection.note,
     });
   }
 
   if (mergedBySlug.size < 4) {
-    logDatoCmsDebug("services fallback: not enough matching records", {
-      matched: Array.from(mergedBySlug.keys()),
-      required: fallbackOrder,
-      received: services.map((service) => ({
-        title: service.title,
-        slug: service.slug,
-        locale: service.locale,
-        order: service.order,
-      })),
-    });
     return fallback;
   }
 
-  const mergedSections = fallbackOrder.map((slug) => mergedBySlug.get(slug) ?? fallbackBySlug.get(slug));
+  const mergedSections = fallbackOrder.map(
+    (slug) => mergedBySlug.get(slug) ?? fallbackBySlug.get(slug),
+  );
 
   return {
     ...fallback,
-    sections: mergedSections as [ServiceSection, ServiceSection, ServiceSection, ServiceSection],
+    sections: mergedSections as [
+      ServiceSection,
+      ServiceSection,
+      ServiceSection,
+      ServiceSection,
+    ],
   };
 }
 
-export async function getServicesPageContent(locale: Locale): Promise<ServicesPageContent> {
+export async function getServicesPageContent(
+  locale: Locale,
+): Promise<ServicesPageContent> {
   const fallback = SERVICES_PAGE_BY_LOCALE[locale];
-  const data = await datoRequest<DatoServicesResponse>(SERVICES_QUERY);
-  const services = (data?.allServices ?? []).filter((service) => {
+  const records = await readCmsCollection<CmsService>("services");
+  const services = records.filter((service) => {
     const serviceLocale = service.locale?.trim();
-    return !serviceLocale || serviceLocale === locale;
-  });
-
-  logDatoCmsDebug("services records", {
-    locale,
-    total: data?.allServices?.length ?? 0,
-    selected: services.length,
-    records: services.map((service) => ({
-      title: service.title,
-      slug: service.slug,
-      locale: service.locale,
-      order: service.order,
-    })),
+    return (serviceLocale || "es") === locale;
   });
 
   if (!services.length) {
-    logDatoCmsDebug("services fallback: no records selected", { locale });
     return fallback;
   }
 
-  return mergeDatoServices(fallback, services);
+  return mergeCmsServices(fallback, services);
 }
