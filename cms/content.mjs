@@ -83,6 +83,44 @@ export function cleanRichText(value) {
   clean(fragment);
   return serialize(fragment);
 }
+function youtubeId(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const host = url.hostname.replace(/^www\./, "");
+    const id = host === "youtu.be" ? url.pathname.slice(1) :
+      ["youtube.com", "youtube-nocookie.com"].includes(host) ?
+        (url.pathname === "/watch" ? url.searchParams.get("v") : url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)$/)?.[1]) : null;
+    return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function replaceYoutubeEmbed(node, original, replacement) {
+  for (const child of node.childNodes || []) {
+    if (child.tagName === "script" && attr(child, "type") === "text/html" &&
+        attr(child, "class").split(/\s+/).includes("av-video-tmpl")) {
+      const template = parseFragment(child.childNodes.map((part) => part.value || "").join(""));
+      replaceYoutubeEmbed(template, original, replacement);
+      child.childNodes = [{ nodeName: "#text", value: serialize(template).replace(/<\/script/gi, "&lt;/script"), parentNode: child }];
+    } else {
+      if (child.tagName === "iframe") {
+        for (const name of ["src", "data-src", "data-litespeed-src"]) {
+          const value = attr(child, name);
+          if (youtubeId(value) !== original) continue;
+          const url = new URL(value);
+          url.pathname = `/embed/${replacement}`;
+          url.searchParams.delete("v");
+          if (url.searchParams.get("playlist") === original) url.searchParams.set("playlist", replacement);
+          setAttr(child, name, url.href);
+        }
+      }
+      replaceYoutubeEmbed(child, original, replacement);
+    }
+  }
+}
+
 export function validateValue(entry, value) {
   if (entry.kind === "text") return cleanRichText(value);
   if (typeof value !== "string" || value.length > 4000)
@@ -91,6 +129,11 @@ export function validateValue(entry, value) {
     throw new Error("Selecciona una imagen válida.");
   if (entry.kind === "link" && !safeUrl(value))
     throw new Error("Enlace no válido.");
+  if (entry.kind === "video") {
+    const id = youtubeId(value.trim());
+    if (!id) throw new Error("Introduce un enlace HTTPS de YouTube válido.");
+    return `https://youtu.be/${id}`;
+  }
   if (["@title", "@description"].includes(entry.key) && /[<>]/.test(value))
     throw new Error("El SEO debe contener texto sin HTML.");
   return value;
@@ -150,7 +193,10 @@ export function editDocument(
         const target = ["image", "background"].includes(kind)
           ? mediaUrl(value)
           : value;
-        if (kind === "background")
+        if (kind === "video") {
+          replaceYoutubeEmbed(node, youtubeId(source), youtubeId(target));
+          setAttr(node, attribute, target);
+        } else if (kind === "background")
           setAttr(
             node,
             "style",
@@ -191,6 +237,10 @@ export function editDocument(
           .join("")
           .trim()
           .slice(0, 100) || section;
+    const hasVideo = youtubeId(attr(node, "data-original_url")) &&
+      attr(node, "class").split(/\s+/).includes("avia-video");
+    if (hasVideo)
+      entry("video", attr(node, "data-original_url"), node, "data-original_url");
     if (node.tagName === "img") {
       const source =
         attr(node, "data-src") ||
@@ -229,6 +279,12 @@ export function editDocument(
       return [child];
     });
     for (const child of node.childNodes) child.parentNode = node;
+    if (preview && hasVideo) {
+      const button = parseFragment('<button type="button" class="jld-video-preview">Vídeo de YouTube · Editar enlace</button>').childNodes[0];
+      setAttr(button, "data-jld-edit-video", attr(node, "data-jld-edit-video"));
+      button.parentNode = node;
+      node.childNodes.unshift(button);
+    }
   }
   walk(doc);
   function seo(node) {
@@ -379,7 +435,7 @@ export function previewDocument(html, changes, site, mediaUrl, origin) {
     .find((n) => n.tagName === "html")
     .childNodes.find((n) => n.tagName === "head");
   const extra = parseFragment(
-    `<base href="${site}"><meta name="robots" content="noindex,nofollow"><style>[data-jld-edit]{cursor:text;outline:1px dashed #00a36c80;outline-offset:3px}[data-jld-edit]:hover,[data-jld-edit]:focus{outline:2px solid #00a36c;background:#d1fae5;color:#111}[data-jld-edit-image],[data-jld-edit-background]{cursor:pointer}[data-jld-edit-image]:hover{outline:4px solid #2563eb}html{scroll-behavior:auto!important}*{animation:none!important;transition:none!important}.avia-slideshow-inner>li{visibility:visible!important;opacity:1!important}.avia-slideshow-inner>li:not(:first-child){display:none!important}.avia-slideshow-inner{min-height:450px}a{cursor:pointer}body{overflow-x:hidden}</style><script src="${origin}/editor-frame.js" defer></script>`,
+    `<base href="${site}"><meta name="robots" content="noindex,nofollow"><style>[data-jld-edit]{cursor:text;outline:1px dashed #00805a;outline-offset:3px}[data-jld-edit]:hover,[data-jld-edit]:focus{outline:2px solid #00805a;background:#d1fae5;color:#111}[data-jld-edit-image],[data-jld-edit-background],[data-jld-edit-video]{cursor:pointer;outline:2px solid #2563eb;outline-offset:2px}[data-jld-edit-image]:hover,[data-jld-edit-background]:hover,[data-jld-edit-video]:hover{outline-width:4px}.jld-video-preview{display:block;position:absolute;z-index:2;left:1rem;top:1rem;padding:.6rem 1rem;background:#eaf1ff;color:#153d89;border:2px solid #2563eb;border-radius:6px;font:600 15px system-ui}html{scroll-behavior:auto!important}*{animation:none!important;transition:none!important}.avia-slideshow-inner>li{visibility:visible!important;opacity:1!important}.avia-slideshow-inner>li:not(:first-child){display:none!important}.avia-slideshow-inner{min-height:450px}a{cursor:pointer}body{overflow-x:hidden}</style><script src="${origin}/editor-frame.js" defer></script>`,
   );
   head.childNodes.unshift(extra.childNodes.shift());
   head.childNodes.push(...extra.childNodes);

@@ -91,3 +91,18 @@ test("preview removes site scripts and handlers, resolves editor assets to Studi
   assert.match(result, /src="\/photo.webp"/);
   assert.match(result, /data-jld-edit=/);
 });
+test("a blue YouTube field updates the real embed and stays inert in preview", () => {
+  const html = `<div class="avia-video" data-original_url="https://youtu.be/wXGAm8w4mh8"><script type="text/html" class="av-video-tmpl"><iframe src="about:blank" data-litespeed-src="https://www.youtube.com/embed/wXGAm8w4mh8?mute=1"></iframe></script></div>`;
+  const { entries } = editDocument(html);
+  const video = entries.find((entry) => entry.kind === "video");
+  assert(video);
+  const changes = { [video.key]: "https://www.youtube.com/watch?v=jNQXAC9IVRw" };
+  const published = editDocument(html, changes).html;
+  assert.match(published, /data-original_url="https:\/\/youtu\.be\/jNQXAC9IVRw"/);
+  assert.match(published, /youtube\.com\/embed\/jNQXAC9IVRw\?mute=1/);
+  assert.doesNotMatch(published, /wXGAm8w4mh8/);
+  const preview = previewDocument(html, changes, "https://site.test", (url) => url, "https://studio.test");
+  assert.match(preview, /class="jld-video-preview"/);
+  assert.doesNotMatch(preview, /<iframe|av-video-tmpl/);
+  assert.throws(() => editDocument(html, { [video.key]: "https://youtube.com.attacker.test/watch?v=jNQXAC9IVRw" }), /YouTube/);
+});
