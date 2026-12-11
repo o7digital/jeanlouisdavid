@@ -1,0 +1,139 @@
+---
+import ShopProductsImage from './ShopProductsImage.astro';
+const { detail = false } = Astro.props;
+---
+<main class="jld-store" data-detail={String(detail)}>
+  {!detail && (
+    <section class="store-hero" aria-labelledby="store-title">
+      <div class="store-wrap hero-layout">
+        <div class="hero-copy">
+          <p class="store-kicker">JEAN LOUIS DAVID × KÉRASTASE</p>
+          <h1 id="store-title">Cuidado de salón,<br />en casa.</h1>
+          <p>Descubre la selección Kérastase para tu rutina capilar.</p>
+          <a class="store-button store-gold" href="#catalogo">Ver productos <span aria-hidden="true">↓</span></a>
+        </div>
+        <ShopProductsImage priority />
+      </div>
+    </section>
+  )}
+
+  <div class="store-wrap store-content" id="catalogo">
+    <nav class="store-breadcrumb" aria-label="Ruta de navegación">
+      {detail ? <a id="back-to-shop" href="/tienda/">← Volver a la tienda</a> : <><a href="/">Inicio</a><span aria-hidden="true"> / </span><span aria-current="page">Tienda</span></>}
+    </nav>
+    <div class="store-toolbar">
+      {!detail && <h2>Productos</h2>}
+      <label class="store-control">Salón
+        <select id="salon"><option value="santa-fe">Santa Fe</option><option value="polanco">Polanco</option></select>
+      </label>
+      {!detail && (
+        <>
+          <label class="store-control">Colección <select id="collection"><option value="">Todas</option></select></label>
+          <label class="store-offers"><input id="offers" type="checkbox" /> Solo ofertas</label>
+        </>
+      )}
+      <button class="store-button store-cart-toggle" id="open-cart" type="button" aria-haspopup="dialog">Carrito <span id="cart-count">0</span></button>
+    </div>
+
+    <p id="demo-catalogue" class="store-demo" hidden>Precios y existencias de demostración. Los pedidos son de prueba.</p>
+    <p id="store-appointment" class="store-demo" hidden>Tu cita está en el carrito. Puedes agregar productos al mismo pedido.</p>
+    <p id="message" class="store-message" role="status"></p>
+    <p id="cart-announcement" class="jld-visually-hidden" role="status"></p>
+    {detail ? <article id="product-detail" aria-label="Detalle del producto"></article> : <ul id="products" class="product-grid" aria-label="Productos"></ul>}
+  </div>
+
+  <dialog id="store-cart" aria-labelledby="cart-title">
+    <div class="store-cart-inner">
+      <div class="store-cart-head"><h2 id="cart-title">Tu carrito</h2><button id="close-cart" type="button" aria-label="Cerrar carrito">×</button></div>
+      <p id="appointment" hidden></p>
+      <a id="pick-slot" href="/reservas/" hidden>Elegir otro horario</a>
+      <p id="cart-message" role="status">Agrega productos del catálogo.</p>
+      <ul id="basket"></ul>
+      <p id="total" hidden></p>
+      <button class="store-button store-primary" id="order" type="button" disabled>Crear pedido de prueba</button>
+      <button class="store-button store-primary" id="pay" type="button" hidden>Pagar con Stripe de prueba</button>
+      <button class="store-button" id="cancel" type="button" hidden>Cancelar pedido</button>
+      <a class="store-booking" href="/reservas/">Reservar cita en el salón</a>
+    </div>
+  </dialog>
+</main>
+
+<script>
+  import '../scripts/jld-shop';
+</script>
+
+<style is:global>
+  #top .jld-store { --ink:#222; --muted:#5e554b; --paper:#fcfaf6; --gold:#ceb27a; background:var(--paper); color:var(--ink); min-height:60vh; }
+  #top .jld-store :is(h1,h2,h3) { color:inherit; text-transform:none; letter-spacing:normal; font-family:"Playfair Display",Georgia,serif; }
+  #top .jld-store [hidden] { display:none!important; }
+  .jld-store .store-wrap { width:min(100% - 48px, 1196px); margin-inline:auto; }
+  .jld-store .store-hero { background:#222; color:white; }
+  .jld-store .hero-layout { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; gap:clamp(16px,5vw,72px); min-height:330px; }
+  .jld-store .hero-copy { align-self:center; padding:clamp(26px,5vw,66px) 0; }
+  .jld-store .store-kicker { margin:0 0 12px; color:#ddc48f; font-size:12px; font-weight:700; letter-spacing:.13em; }
+  #top .jld-store .store-hero h1 { font-size:clamp(42px,5.5vw,76px); line-height:1.04; margin:0 0 16px; }
+  .jld-store .hero-copy > p:not(.store-kicker) { color:#e5ddcf; margin:0 0 24px; max-width:36ch; font-size:16px; }
+  #top .jld-store .store-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:10px 16px; border:1px solid #bcb2a4; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:700; line-height:1.3; text-decoration:none; }
+  #top .jld-store .store-button:not(:disabled) { cursor:pointer; }
+  #top .jld-store .store-button:hover:not(:disabled) { border-color:var(--ink); }
+  #top .jld-store .store-button:disabled { opacity:.55; }
+  #top .jld-store .store-primary { background:var(--ink); border-color:var(--ink); color:white; }
+  #top .jld-store .store-gold { background:var(--gold); border-color:var(--gold); color:#181818; }
+  .jld-store .store-content { padding:24px 0 64px; scroll-margin-top:96px; }
+  .jld-store .store-breadcrumb { display:flex; gap:.55em; margin:0 0 18px; font-size:13px; color:var(--muted); }
+  #top .jld-store .store-breadcrumb a, #top .jld-store .store-booking { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+  .jld-store .store-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:14px; padding-bottom:17px; border-bottom:1px solid #e0d8cd; }
+  #top .jld-store .store-toolbar h2 { margin:0 auto 0 0; font-size:clamp(29px,4vw,42px); }
+  #top .jld-store .store-control { display:grid; gap:5px; margin:0; font-size:12px; color:var(--ink); }
+  #top .jld-store select { margin:0; min-width:125px; min-height:43px; width:auto; background:white; color:var(--ink); border:1px solid #bcb2a4; border-radius:0; font-size:14px; }
+  #top .jld-store .store-offers { display:flex; align-items:center; gap:7px; min-height:43px; margin:0; color:var(--ink); font-size:14px; }
+  #top .jld-store .store-offers input { margin:0; }
+  #top .jld-store .store-cart-toggle { margin-left:auto; background:var(--ink); color:white; border-color:var(--ink); }
+  #top .jld-store #cart-count { min-width:21px; padding:2px 5px; background:var(--gold); color:var(--ink); text-align:center; }
+  .jld-store .store-demo { margin:14px 0 0; padding:8px 12px; background:#f2e9d8; color:#554332; font-size:13px; }
+  .jld-store .store-message { margin:15px 0 0; color:var(--muted); }
+  .jld-store .store-message:empty { display:none; }
+  #top .jld-store .product-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px 24px; margin:22px 0 0; padding:0; list-style:none; }
+  #top .jld-store .product-card { display:flex; flex-direction:column; margin:0; padding:0; color:var(--ink); }
+  #top .jld-store .product-image { position:relative; display:grid; place-items:center; overflow:hidden; aspect-ratio:1.12; background:#f3eee6; padding:6%; }
+  #top .jld-store .product-image img { display:block; width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; transition:transform .2s ease; }
+  #top .jld-store a.product-image:hover img { transform:scale(1.045); }
+  .jld-store .product-offer { position:absolute; top:10px; left:10px; background:#5e3028; color:white; font-size:12px; line-height:1.3; padding:5px 8px; }
+  .jld-store .product-brand { margin:12px 0 4px; color:#75572d; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  #top .jld-store .product-card h3 { font-size:clamp(17px,2.3vw,24px); line-height:1.15; margin:0 0 4px; }
+  #top .jld-store .product-card h3 a { color:inherit; }
+  .jld-store .product-variant, .jld-store .product-stock { margin:0 0 5px; color:var(--muted); font-size:13px; }
+  .jld-store .product-price { margin:4px 0 12px; font-size:15px; font-weight:700; }
+  .jld-store .product-price del { margin-right:7px; color:var(--muted); font-weight:400; }
+  #top .jld-store .product-card .store-button { width:100%; margin-top:auto; border-color:#beb3a3; }
+  #top .jld-store .product-card .store-button:hover:not(:disabled) { background:var(--ink); color:white; }
+  .jld-store #product-detail { display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:clamp(20px,5vw,70px); padding-top:24px; }
+  .jld-store #product-detail:empty { display:none; }
+  #top .jld-store #product-detail h1 { margin:0 0 10px; font-size:clamp(32px,5vw,60px); line-height:1.05; }
+  #top .jld-store #product-detail .product-price { font-size:19px; }
+  .jld-store .product-description { max-width:52ch; font-size:16px; }
+  .jld-store .product-stock { margin:12px 0; }
+  #top .jld-store #store-cart { margin:0 0 0 auto; top:0; bottom:0; right:0; width:min(100%,450px); max-width:none; height:100%; max-height:100%; padding:0; border:0; background:var(--paper); color:var(--ink); overflow:auto; }
+  #top .jld-store #store-cart::backdrop { background:#1714119c; }
+  .jld-store .store-cart-inner { padding:24px; }
+  .jld-store .store-cart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid #ded6ca; }
+  #top .jld-store .store-cart-head h2 { margin:0; }
+  #top .jld-store #close-cart { width:44px; height:44px; border:1px solid #bcb2a4; background:none; font-size:25px; cursor:pointer; }
+  #top .jld-store #basket { padding:0; margin:0; list-style:none; }
+  #top .jld-store #basket li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px; border-bottom:1px solid #ded6ca; margin:0; padding:12px 0; }
+  #top .jld-store #basket button { border:1px solid #bcb2a4; background:none; min-width:34px; min-height:34px; cursor:pointer; }
+  .jld-store .basket-actions { display:flex; gap:5px; }
+  .jld-store #total { font-size:18px; font-weight:700; margin:18px 0; }
+  #top .jld-store .store-cart-inner > .store-button { display:flex; width:100%; margin:8px 0; }
+  .jld-store .store-booking { display:inline-block; margin-top:10px; }
+  #top .jld-store :focus-visible { outline:2px solid #99733a; outline-offset:3px; }
+  @media (max-width:720px) {
+    .jld-store .store-wrap { width:calc(100% - 30px); }
+    .jld-store .hero-layout { grid-template-columns:1fr; gap:0; }
+    .jld-store .store-toolbar { align-items:flex-end; gap:9px; }
+    #top .jld-store .store-toolbar h2 { width:100%; }
+    #top .jld-store select { min-width:112px; max-width:100%; }
+    #top .jld-store .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 12px; }
+    .jld-store #product-detail { grid-template-columns:1fr; }
+  }
+</style>

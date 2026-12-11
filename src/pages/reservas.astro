@@ -1,23 +1,15 @@
 ---
+import MirroredDocument from '../components/MirroredDocument.astro';
+import { getMirroredPage } from '../lib/mirror';
+const page = { ...getMirroredPage('/servicios/'), route: '/reservas/' };
 const salons = { 'santa-fe': 'Santa Fe', polanco: 'Polanco' };
 const services = [['corte', 'Corte · 45 min'], ['peinado', 'Peinado · 45 min'], ['barberia', 'Barbería · 30 min'], ['manicure', 'Manicure · 45 min']];
 const weekdays = [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], ['Jue', 'Jueves'], ['Vie', 'Viernes'], ['Sáb', 'Sábado'], ['Dom', 'Domingo']];
 ---
-<!doctype html>
-<html lang="es-MX">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Agenda de prueba · Jean Louis David México</title>
-  </head>
-  <body>
-    <header>
-      <a class="brand" href="/">JEAN LOUIS DAVID <span>MÉXICO</span></a>
-      <a href="/tienda/">Tienda y ofertas</a>
-    </header>
-    <main>
-      <h1>Agenda de prueba</h1>
+<MirroredDocument page={page}>
+    <main class="jld-booking">
+      <nav aria-label="Ruta de navegación"><a href="/">Inicio</a> / <span aria-current="page">Reservar cita</span></nav>
+      <h1>Reserva tu cita</h1>
       <p class="intro">Selecciona un salón, un servicio y un día para ver los horarios.</p>
       <form id="availability">
         <label>Salón
@@ -67,13 +59,10 @@ const weekdays = [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], [
       import '../scripts/jld-agenda';
     </script>
     <style>
-      :global(body) { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f7f5f0; color: #211e1a; }
-      header { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: 1rem max(5vw, 1rem); background: #201d18; color: white; }
-      header a { color: inherit; font-size: .85rem; }
-      .brand { text-decoration: none; font-weight: 700; letter-spacing: .12em; }
-      .brand span { display: block; font-size: .68rem; }
-      main { margin: auto; max-width: 70rem; padding: clamp(1.6rem, 5vw, 3rem) clamp(.75rem, 3vw, 1.5rem) 3rem; }
-      h1, h2 { font-family: Georgia, serif; font-weight: normal; line-height: 1.1; }
+      #top .jld-booking { font: 16px/1.5 system-ui, sans-serif; background: #f7f5f0; color: #211e1a; width:100%; margin:0; padding:clamp(1.6rem, 5vw, 3rem) max(16px, calc((100% - 1196px) / 2)) 3rem; box-sizing:border-box; }
+      #top .jld-booking nav { font-size:13px; margin-bottom:16px; }
+      #top .jld-booking nav a { color:#211e1a; text-decoration:underline; }
+      #top .jld-booking :is(h1,h2) { color:#211e1a; font-family:"Playfair Display", Georgia, serif; font-weight:normal; line-height:1.1; letter-spacing:normal; text-transform:none; }
       h1 { font-size: clamp(2.4rem, 6vw, 4.15rem); margin: 0 0 .4rem; }
       h2 { font-size: clamp(1.3rem, 2.5vw, 1.8rem); margin: 0; }
       .intro { margin: 0 0 1.25rem; color: #58534a; }
@@ -88,7 +77,7 @@ const weekdays = [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], [
       .agenda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem); align-items: start; gap: 1rem; }
       section { background: white; border: 1px solid #ded9d0; padding: clamp(.75rem, 2vw, 1.25rem); border-radius: .6rem; }
       .calendar-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
-      #month-title, .selected-date { text-transform: capitalize; }
+      #month-title::first-letter, .selected-date::first-letter { text-transform: uppercase; }
       .calendar-nav { display: flex; gap: .25rem; flex-shrink: 0; }
       .calendar-nav button { min-width: 2.3rem; min-height: 2.3rem; padding: .2rem .45rem; }
       .calendar-nav span { font-size: 1.5rem; line-height: 1; }
@@ -123,5 +112,4 @@ const weekdays = [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], [
         table { border-spacing: 2px; }
       }
     </style>
-  </body>
-</html>
+</MirroredDocument>

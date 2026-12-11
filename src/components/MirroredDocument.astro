@@ -37,12 +37,22 @@ const { page, locale: localeProp } = Astro.props as {
 };
 
 const locale = normalizeLocale(localeProp);
+const shopPage = page.route === '/tienda/' || page.route === '/tienda/producto/';
+const bookingPage = page.route === '/reservas/';
+const commercePage = shopPage || bookingPage;
 const localizedHeadHtml = localizeInternalLinks(page.headHtml, locale);
 const sanitizedHeadHtml = localizedHeadHtml.replace(/<title[^>]*>[\s\S]*?<\/title>/i, "");
 let localizedBodyHtml = localizeInternalLinks(page.bodyHtml, locale);
 localizedBodyHtml = localizeNavigationLabels(localizedBodyHtml, locale);
 localizedBodyHtml = localizePageContent(localizedBodyHtml, locale, page.route);
-localizedBodyHtml = injectLanguageSwitch(localizedBodyHtml, page.route, locale);
+if (commercePage) {
+  localizedBodyHtml = localizedBodyHtml.replace(/<header\b[\s\S]*?<\/header>/i, (header) =>
+    header.replace(/\b(?:current-menu-item|current_page_item)\b|\s+aria-current=(["'])page\1/g, ''));
+}
+localizedBodyHtml = injectLanguageSwitch(localizedBodyHtml, commercePage ? '/' : page.route, locale);
+const shopNavLabel = { es: 'Tienda', en: 'Shop', fr: 'Boutique' }[locale];
+localizedBodyHtml = localizedBodyHtml.replace(/<li\b[^>]*\bid=(['"])menu-item-language-switch\1/i, (match) =>
+  `<li class="menu-item${shopPage ? ' current-menu-item' : ''}"><a href="/tienda/"${shopPage ? ' aria-current="page"' : ''}><span class="avia-menu-text">${shopNavLabel}</span><span class="avia-menu-fx"><span class="avia-arrow-wrap"><span class="avia-arrow"></span></span></span></a></li>${match}`);
 localizedBodyHtml = localizedBodyHtml.replace(/©\s*Copyright\s*2024/gi, "© Copyright 2026");
 if (!localizedBodyHtml.includes("o7digital.com")) {
   localizedBodyHtml = localizedBodyHtml.replace(
@@ -119,8 +129,9 @@ function splitFooterKeywords(keywords: string[], lineCount = 3): string[][] {
   return lines;
 }
 
-function splitMirroredBodyForNativeSection(markup: string): { prefix: string; suffix: string } | null {
-  const sectionStart = markup.indexOf("<div id='av_section_1'");
+function splitMirroredBodyForNativeSection(markup: string, skipSlider = false): { prefix: string; suffix: string } | null {
+  const main = skipSlider ? /<div\b[^>]*\bid=(['"])main\1[^>]*>/i.exec(markup) : null;
+  const sectionStart = main ? main.index + main[0].length : markup.indexOf("<div id='av_section_1'");
   const footerStart = markup.toLowerCase().lastIndexOf("<footer");
 
   if (sectionStart === -1 || footerStart === -1 || sectionStart >= footerStart) {
@@ -271,8 +282,8 @@ if (footerKeywords.length > 0) {
 }
 
 const fallbackTitle = extractTitleFromHead(localizedHeadHtml);
-const title = page.route==='/promociones/'?{es:'Promociones y ofertas - Jean Louis David México',en:'Offers and promotions - Jean Louis David Mexico',fr:'Offres et promotions - Jean Louis David México'}[locale]:getSeoTitle(page.route, fallbackTitle, locale);
-const description = page.route==='/promociones/'?{es:'Descubre promociones y ofertas de Jean Louis David México en nuestros salones de Santa Fe y Polanco.',en:'Discover offers and promotions at Jean Louis David Mexico, Santa Fe and Polanco salons.',fr:'Découvrez les offres et promotions de Jean Louis David México à Santa Fe et Polanco.'}[locale]:getSeoDescription(page.route, locale);
+const title = shopPage ? 'Tienda Kérastase · Jean Louis David México' : bookingPage ? 'Reserva tu cita · Jean Louis David México' : page.route==='/promociones/'?{es:'Promociones y ofertas - Jean Louis David México',en:'Offers and promotions - Jean Louis David Mexico',fr:'Offres et promotions - Jean Louis David México'}[locale]:getSeoTitle(page.route, fallbackTitle, locale);
+const description = shopPage ? 'Encuentra productos para el cuidado del cabello en Jean Louis David México.' : bookingPage ? 'Reserva tu cita de prueba en Santa Fe o Polanco.' : page.route==='/promociones/'?{es:'Descubre promociones y ofertas de Jean Louis David México en nuestros salones de Santa Fe y Polanco.',en:'Discover offers and promotions at Jean Louis David Mexico, Santa Fe and Polanco salons.',fr:'Découvrez les offres et promotions de Jean Louis David México à Santa Fe et Polanco.'}[locale]:getSeoDescription(page.route, locale);
 const keywords = getSeoKeywords(page.route, locale);
 const canonical = absoluteUrl(canonicalPathForLocale(page.route, locale));
 const xDefaultCanonical = absoluteUrl(canonicalPathForLocale(page.route, DEFAULT_LOCALE));
@@ -295,8 +306,8 @@ const jsonLd = getJsonLd({
 const hasBodyH1 = /<h1\b/i.test(localizedBodyHtml);
 const pageHeading = title.replace(/\s*-\s*Jean Louis David\s*$/i, "").trim();
 const ogImageAlt = pageHeading || "Jean Louis David Mexico";
-const nativeBodyShell = new Set(["/servicios/", "/sucursales/", "/contacto/",'/promociones/']).has(page.route)
-  ? splitMirroredBodyForNativeSection(localizedBodyHtml)
+const nativeBodyShell = commercePage || ["/servicios/", "/sucursales/", "/contacto/",'/promociones/'].includes(page.route)
+  ? splitMirroredBodyForNativeSection(localizedBodyHtml, commercePage)
   : null;
 const marketingFooterIndex=localizedBodyHtml.toLowerCase().lastIndexOf('<footer');
 const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,marketingFooterIndex),suffix:localizedBodyHtml.slice(marketingFooterIndex)}:null;
@@ -309,12 +320,12 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
     <title>{title}</title>
     <meta name="description" content={description} />
     {keywords && <meta name="keywords" content={keywords} />}
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href={canonical} />
-    {alternateLinks.map((entry) => (
+    <meta name="robots" content={commercePage ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    {!commercePage && <link rel="canonical" href={canonical} />}
+    {!commercePage && alternateLinks.map((entry) => (
       <link rel="alternate" hreflang={entry.hreflang} href={entry.href} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={xDefaultCanonical} />
+    {!commercePage && <link rel="alternate" hreflang="x-default" href={xDefaultCanonical} />}
     <meta property="og:site_name" content="Jean Louis David Mexico" />
     <meta property="og:locale" content={LOCALE_OG_TAG[locale]} />
     {ogLocaleAlternates.map((entryLocale) => (
@@ -334,7 +345,7 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
     <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-SFV4K3F3LG"></script>
     <script is:inline src="/gtag.js"></script>
 
-    <script is:inline type="application/ld+json" set:html={jsonLd} />
+    {!commercePage && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <style is:global>
       #full_slider_1 .avia-slideshow-inner > li,
       .avia-fullscreen-slider .avia-slideshow-inner > li {
@@ -1209,12 +1220,12 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
   </head>
   <body id="top" class={page.bodyClass || undefined}>
     <ClientBoot client:load route={canonicalPathForLocale(page.route, locale)} />
-    <OliviaChat client:load language={locale} />
-    {!hasBodyH1 && <h1 class="jld-visually-hidden">{pageHeading}</h1>}
+    {!commercePage && <OliviaChat client:load language={locale} />}
+    {!commercePage && !hasBodyH1 && <h1 class="jld-visually-hidden">{pageHeading}</h1>}
     {nativeBodyShell ? (
       <>
         <Fragment set:html={nativeBodyShell.prefix} />
-        {page.route === "/servicios/" ? (
+        {commercePage ? <slot /> : page.route === "/servicios/" ? (
           <ServicesPageSection locale={locale} />
         ) : page.route === "/sucursales/" ? (
           <LocationsPageSection locale={locale} />
@@ -1232,11 +1243,11 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
             }[locale]}</a>
           </div>
         )}
-        <NewsletterSignup locale={locale} />
+        {!commercePage && <NewsletterSignup locale={locale} />}
         <Fragment set:html={nativeBodyShell.suffix} />
       </>
     ) : (
-      marketingBody?<><Fragment set:html={marketingBody.prefix}/>{page.route==='/'&&<PromotionsSection locale={locale}/>}<NewsletterSignup locale={locale}/><Fragment set:html={marketingBody.suffix}/></>:<><Fragment set:html={localizedBodyHtml}/><NewsletterSignup locale={locale}/></>
+      marketingBody?<><Fragment set:html={marketingBody.prefix}/>{page.route==='/'&&<><slot name="homepage-shop"/><PromotionsSection locale={locale}/></>}<NewsletterSignup locale={locale}/><Fragment set:html={marketingBody.suffix}/></>:<><Fragment set:html={localizedBodyHtml}/><NewsletterSignup locale={locale}/></>
     )}
   </body>
 </html>

@@ -1,9 +1,10 @@
 ---
 import MirroredDocument from "../components/MirroredDocument.astro";
+import HomeShop from "../components/HomeShop.astro";
 import { DEFAULT_LOCALE } from "../lib/i18n";
 import { getMirroredPage } from "../lib/mirror";
 
 const page = getMirroredPage("/");
 ---
 
-<MirroredDocument page={page} locale={DEFAULT_LOCALE} />
+<MirroredDocument page={page} locale={DEFAULT_LOCALE}><HomeShop slot="homepage-shop" /></MirroredDocument>

@@ -1,0 +1,28 @@
+---
+import type { Locale } from '../lib/i18n';
+import ShopProductsImage from './ShopProductsImage.astro';
+const { locale = 'es' } = Astro.props as { locale?: Locale };
+const copy = {
+  es: ['Cuida tu cabello en casa', 'Descubre la selección Kérastase de Jean Louis David.', 'Explorar la tienda', 'Reservar cita'],
+  en: ['Salon care at home', 'Explore the Jean Louis David Kérastase selection.', 'Explore the shop', 'Book an appointment'],
+  fr: ['Les soins du salon, chez vous', 'Découvrez la sélection Kérastase de Jean Louis David.', 'Découvrir la boutique', 'Réserver un rendez-vous'],
+}[locale];
+---
+<section class="home-shop" aria-labelledby="home-shop-title">
+  <div class="home-shop-copy">
+    <h2 id="home-shop-title">{copy[0]}</h2>
+    <p>{copy[1]}</p>
+    <div class="home-shop-links"><a href="/tienda/">{copy[2]}</a><a href="/reservas/">{copy[3]}</a></div>
+  </div>
+  <ShopProductsImage />
+</section>
+<style>
+  #top .home-shop { display:grid; grid-template-columns:1fr 1fr; background:#272420; color:#f6f0e6; width:min(100% - 44px,1196px); margin:44px auto; }
+  .home-shop-copy { align-self:center; padding:clamp(24px,5vw,65px); }
+  #top .home-shop h2 { color:#ddc48f; font:normal clamp(28px,4vw,48px)/1.13 "Playfair Display",Georgia,serif; margin:0; text-transform:none; }
+  #top .home-shop p { color:#f6f0e6; }
+  .home-shop-links { display:flex; flex-wrap:wrap; gap:12px; }
+  #top .home-shop a { display:inline-block; background:#ceb27a; color:#222; font-weight:700; padding:10px 15px; text-decoration:none; }
+  #top .home-shop a + a { background:none; border:1px solid #ceb27a; color:#efe4d1; }
+  @media(max-width:680px) { #top .home-shop { grid-template-columns:1fr; } }
+</style>

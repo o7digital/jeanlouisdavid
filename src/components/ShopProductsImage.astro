@@ -1,0 +1,18 @@
+---
+const images = [
+  ['Bain Satin', 'https://www.kerastase.com.mx/-/media/project/loreal/brand-sites/kerastase/americas/latam/products/nutritive/bain-satin/ker_nutritive_2023_perfect_execution_packshot_3474637154912_es-v3.png?rev=-1'],
+  ['Masquintense', 'https://www.kerastase.com.mx/-/media/project/loreal/brand-sites/kerastase/americas/latam/products/nutritive/masquintense/ker_nutritive_2023_perfect_execution_packshot_3474637154967_es.png?rev=-1'],
+  ['Bain Hydra-Fortifiant', 'https://www.kerastase.com.mx/-/media/project/loreal/brand-sites/kerastase/americas/latam/products/genesis/bain-hydra-fortifiant-genesis-250ml-01-kerastase_1000x1000.png?rev=-1'],
+];
+const { priority = false } = Astro.props as { priority?: boolean };
+---
+<div class="shop-products-image">
+  {images.map(([name, image]) => <img src={image} alt={name} width="1000" height="1000" loading={priority ? 'eager' : 'lazy'} decoding="async" />)}
+</div>
+
+<style>
+  #top .shop-products-image { background:linear-gradient(125deg,#e2cba5,#f4ebdc 53%,#e4c6b1); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; padding:clamp(12px,2vw,36px); min-height:210px; height:100%; }
+  #top .shop-products-image img { display:block; width:100%; height:auto; aspect-ratio:1; mix-blend-mode:multiply; object-fit:contain; transform:scale(1.22); }
+  #top .shop-products-image img:nth-child(2) { transform:translateY(18%) scale(1.18); }
+  @media (max-width:720px) { #top .shop-products-image { min-height:150px; max-height:240px; } }
+</style>
