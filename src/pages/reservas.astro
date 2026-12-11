@@ -59,10 +59,10 @@ const weekdays = [['Lun', 'Lunes'], ['Mar', 'Martes'], ['Mié', 'Miércoles'], [
       import '../scripts/jld-agenda';
     </script>
     <style>
-      #top .jld-booking { font: 16px/1.5 system-ui, sans-serif; background: #f7f5f0; color: #211e1a; width:100%; margin:0; padding:clamp(1.6rem, 5vw, 3rem) max(16px, calc((100% - 1196px) / 2)) 3rem; box-sizing:border-box; }
-      #top .jld-booking nav { font-size:13px; margin-bottom:16px; }
-      #top .jld-booking nav a { color:#211e1a; text-decoration:underline; }
-      #top .jld-booking :is(h1,h2) { color:#211e1a; font-family:"Playfair Display", Georgia, serif; font-weight:normal; line-height:1.1; letter-spacing:normal; text-transform:none; }
+      :global(#top) .jld-booking { font: 16px/1.5 system-ui, sans-serif; background: #f7f5f0; color: #211e1a; width:100%; margin:0; padding:clamp(1.6rem, 5vw, 3rem) max(16px, calc((100% - 1196px) / 2)) 3rem; box-sizing:border-box; }
+      :global(#top) .jld-booking nav { font-size:13px; margin-bottom:16px; }
+      :global(#top) .jld-booking nav a { color:#211e1a; text-decoration:underline; }
+      :global(#top) .jld-booking :is(h1,h2) { color:#211e1a; font-family:"Playfair Display", Georgia, serif; font-weight:normal; line-height:1.1; letter-spacing:normal; text-transform:none; }
       h1 { font-size: clamp(2.4rem, 6vw, 4.15rem); margin: 0 0 .4rem; }
       h2 { font-size: clamp(1.3rem, 2.5vw, 1.8rem); margin: 0; }
       .intro { margin: 0 0 1.25rem; color: #58534a; }
