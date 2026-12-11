@@ -103,7 +103,7 @@ function productLink(item: Product) {
   return link;
 }
 
-function productImage(item: Product, link = false) {
+function productImage(item: Product, link = false, eager = !link) {
   const frame = link ? productLink(item) : document.createElement('div');
   frame.className = 'product-image';
   if (link) frame.setAttribute('aria-label', `Ver ${item.name}`);
@@ -112,7 +112,7 @@ function productImage(item: Product, link = false) {
     image.src = item.image;
     image.referrerPolicy = 'no-referrer';
     image.alt = link ? '' : item.name;
-    image.loading = link ? 'lazy' : 'eager';
+    image.loading = eager ? 'eager' : 'lazy';
     image.decoding = 'async';
     frame.append(image);
   }
@@ -164,10 +164,10 @@ function renderProducts() {
     detail.append(productImage(chosen), info);
     document.title = `${chosen.name} · Jean Louis David México`;
   }
-  for (const item of products ? catalogue : []) {
+  for (const [index, item] of (products ? catalogue : []).entries()) {
     const card = document.createElement('li');
     card.className = 'product-card';
-    card.append(productImage(item, true), ...productInfo(item, false));
+    card.append(productImage(item, true, index < 6), ...productInfo(item, false));
     products?.append(card);
   }
 }
@@ -220,9 +220,9 @@ function render() {
   submit.disabled = locked || (!appointment && (!enabled || !lines.length));
   submit.hidden = Boolean(current);
   pay.hidden = !stripe || !current || Boolean(final);
-  pay.disabled = working;
+  pay.disabled = working || loading;
   cancel.hidden = !current;
-  cancel.disabled = working;
+  cancel.disabled = working || loading;
   cancel.textContent = final ? 'Cerrar pedido' : 'Cancelar pedido';
 }
 
@@ -324,7 +324,7 @@ async function updateOrder() {
 }
 
 pay.onclick = async () => {
-  if (!current || working) return;
+  if (!current || working || loading) return;
   working = true;
   render();
   let errorMessage = '';
