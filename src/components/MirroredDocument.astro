@@ -52,7 +52,7 @@ if (commercePage) {
 localizedBodyHtml = injectLanguageSwitch(localizedBodyHtml, commercePage ? '/' : page.route, locale);
 const shopNavLabel = { es: 'Tienda', en: 'Shop', fr: 'Boutique' }[locale];
 localizedBodyHtml = localizedBodyHtml.replace(/<li\b[^>]*\bid=(['"])menu-item-language-switch\1/i, (match) =>
-  `<li class="menu-item${shopPage ? ' current-menu-item' : ''}"><a href="/tienda/"${shopPage ? ' aria-current="page"' : ''}><span class="avia-menu-text">${shopNavLabel}</span><span class="avia-menu-fx"><span class="avia-arrow-wrap"><span class="avia-arrow"></span></span></span></a></li>${match}`);
+  `<li class="menu-item jld-shop-menu-item${shopPage ? ' current-menu-item' : ''}" role="menuitem"><a href="/tienda/"${shopPage ? ' aria-current="page"' : ''}><span class="avia-menu-text">${shopNavLabel}</span><span class="avia-menu-fx"><span class="avia-arrow-wrap"><span class="avia-arrow"></span></span></span></a></li>${match}`);
 localizedBodyHtml = localizedBodyHtml.replace(/©\s*Copyright\s*2024/gi, "© Copyright 2026");
 if (!localizedBodyHtml.includes("o7digital.com")) {
   localizedBodyHtml = localizedBodyHtml.replace(
@@ -347,6 +347,12 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
 
     {!commercePage && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <style is:global>
+      @media (max-width: 989px) {
+        .responsive #top #wrap_all .main_menu .av-main-nav .jld-shop-menu-item { display:block; }
+        .responsive #top #wrap_all .main_menu .av-main-nav .jld-shop-menu-item > a { padding-inline:8px; }
+        .responsive #top #header .logo img { max-width:min(41vw, 220px); object-fit:contain; }
+      }
+
       #full_slider_1 .avia-slideshow-inner > li,
       .avia-fullscreen-slider .avia-slideshow-inner > li {
         position: absolute;
@@ -1219,7 +1225,7 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
     </style>
   </head>
   <body id="top" class={page.bodyClass || undefined}>
-    <ClientBoot client:load route={canonicalPathForLocale(page.route, locale)} />
+    <ClientBoot client:load route={canonicalPathForLocale(commercePage ? '/' : page.route, locale)} />
     {!commercePage && <OliviaChat client:load language={locale} />}
     {!commercePage && !hasBodyH1 && <h1 class="jld-visually-hidden">{pageHeading}</h1>}
     {nativeBodyShell ? (
