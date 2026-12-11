@@ -23,10 +23,13 @@
         <section aria-label="Catálogo"><ul id="products"></ul></section>
         <aside aria-labelledby="cart-title">
           <h2 id="cart-title">Mi pedido</h2>
+          <p id="appointment" hidden></p>
+          <a id="pick-slot" href="/reservas/" hidden>Elegir otro horario</a>
           <p id="cart-message">Agrega productos del catálogo.</p>
           <ul id="basket"></ul>
           <p id="total" hidden></p>
           <button class="primary" id="order" type="button" disabled>Crear pedido de prueba</button>
+          <button class="primary" id="pay" type="button" hidden>Pagar con Stripe de prueba</button>
           <button id="cancel" type="button" hidden>Cancelar pedido</button>
         </aside>
       </div>

@@ -1,5 +1,6 @@
 ---
-import { salons, services } from '../lib/test-agenda.mjs';
+const salons = { 'santa-fe': 'Santa Fe', polanco: 'Polanco' };
+const services = [ ['corte', 'Corte · 45 min'], ['peinado', 'Peinado · 45 min'], ['barberia', 'Barbería · 30 min'], ['manicure', 'Manicure · 45 min'] ];
 ---
 <!doctype html>
 <html lang="es-MX">
@@ -18,12 +19,12 @@ import { salons, services } from '../lib/test-agenda.mjs';
     <main>
       <p class="eyebrow">SANTA FE · POLANCO</p>
       <h1>Elige tu próximo momento.</h1>
-      <p class="intro">Selecciona un salón y un servicio. Los horarios son de prueba y no generan una cita real ni un cobro.</p>
+      <p class="intro">Selecciona un salón y un servicio. Puedes agregar productos antes de confirmar tu cita de prueba.</p>
       <form id="availability">
         <label for="salon">Salón</label>
         <select id="salon" name="salon">{Object.entries(salons).map(([id, name]) => <option value={id}>{name}</option>)}</select>
         <label for="service">Servicio</label>
-        <select id="service" name="service">{Object.entries(services).map(([id, item]) => <option value={id}>{item.name} · {item.minutes} min</option>)}</select>
+        <select id="service" name="service">{services.map(([id, name]) => <option value={id}>{name}</option>)}</select>
         <button type="submit">Ver horarios</button>
       </form>
       <section aria-labelledby="slots-title">
@@ -35,19 +36,20 @@ import { salons, services } from '../lib/test-agenda.mjs';
       <section id="hold" aria-labelledby="hold-title" hidden>
         <h2 id="hold-title">Horario bloqueado en prueba</h2>
         <p id="hold-info" role="status"></p>
+        <a class="continue" href="/tienda/?cita=1">Continuar y agregar productos</a>
         <button id="release" type="button">Liberar horario</button>
       </section>
     </main>
     <script>
       type Slot = { id: number; starts_at: string; ends_at: string };
-      type Hold = Slot & { token: string; held_until: string };
+      type Hold = Slot & { token: string; held_until: string; salon: string; depositCents: number };
       const form = document.querySelector<HTMLFormElement>('#availability')!;
       const slots = document.querySelector<HTMLUListElement>('#slots')!;
       const result = document.querySelector<HTMLParagraphElement>('#result')!;
       const holdPanel = document.querySelector<HTMLElement>('#hold')!;
       const holdInfo = document.querySelector<HTMLParagraphElement>('#hold-info')!;
       const release = document.querySelector<HTMLButtonElement>('#release')!;
-      const key = 'jld-dev2-test-hold';
+      const key = 'jld-dev2-railway-hold';
       const full = new Intl.DateTimeFormat('es-MX', {dateStyle:'full', timeStyle:'short', timeZone:'America/Mexico_City'});
       const hour = new Intl.DateTimeFormat('es-MX', {timeStyle:'short', timeZone:'America/Mexico_City'});
       let current: Hold | null = null, timer = 0, sequence = 0, working = false;
@@ -135,6 +137,7 @@ import { salons, services } from '../lib/test-agenda.mjs';
       form{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr) auto;gap:.75rem;align-items:center}
       label{font-weight:650}select,button{font:inherit;border:1px solid #aaa297;border-radius:.3rem;padding:.55rem .7rem}select{width:100%;min-width:0;background:white}button{background:#fff;color:#24201a;cursor:pointer}button:hover{background:#f1ede4}button:disabled{opacity:.55;cursor:default}button[type=submit]{background:#201d18;color:white}
       ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;list-style:none;padding:0}li button{text-align:left;width:100%;min-height:3rem}#hold{border-color:#588370;background:#edf7ef}
+      .continue{display:inline-block;background:#201d18;color:white;padding:.55rem .7rem;border-radius:.3rem;margin-right:.5rem}
       @media(max-width:670px){form{grid-template-columns:1fr;gap:.35rem}form button{margin-top:.4rem}}
     </style>
   </body>
