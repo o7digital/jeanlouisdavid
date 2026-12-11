@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node -e \"if (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_TARGET_ENV === 'production') { console.error('JLD dev2: preview deployments only.'); process.exit(1); }\"",
     "build": "npm run build:mindmap && astro build",
     "preview": "astro preview",
     "check": "astro check",
