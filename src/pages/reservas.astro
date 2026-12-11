@@ -1,0 +1,140 @@
+---
+import { salons, services } from '../lib/test-agenda.mjs';
+---
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Agenda de prueba · Jean Louis David México</title>
+  </head>
+  <body>
+    <header>
+      <a href="/">JEAN LOUIS DAVID <span>MÉXICO</span></a>
+      <span class="badge">AGENDA DE PRUEBA</span>
+    </header>
+    <main>
+      <p class="eyebrow">SANTA FE · POLANCO</p>
+      <h1>Elige tu próximo momento.</h1>
+      <p class="intro">Selecciona un salón y un servicio. Los horarios son de prueba y no generan una cita real ni un cobro.</p>
+      <form id="availability">
+        <label for="salon">Salón</label>
+        <select id="salon" name="salon">{Object.entries(salons).map(([id, name]) => <option value={id}>{name}</option>)}</select>
+        <label for="service">Servicio</label>
+        <select id="service" name="service">{Object.entries(services).map(([id, item]) => <option value={id}>{item.name} · {item.minutes} min</option>)}</select>
+        <button type="submit">Ver horarios</button>
+      </form>
+      <section aria-labelledby="slots-title">
+        <h2 id="slots-title">Horarios disponibles</h2>
+        <p class="timezone">Hora de Ciudad de México</p>
+        <p id="result" role="status"></p>
+        <ul id="slots" aria-label="Horarios"></ul>
+      </section>
+      <section id="hold" aria-labelledby="hold-title" hidden>
+        <h2 id="hold-title">Horario bloqueado en prueba</h2>
+        <p id="hold-info" role="status"></p>
+        <button id="release" type="button">Liberar horario</button>
+      </section>
+    </main>
+    <script>
+      type Slot = { id: number; starts_at: string; ends_at: string };
+      type Hold = Slot & { token: string; held_until: string };
+      const form = document.querySelector<HTMLFormElement>('#availability')!;
+      const slots = document.querySelector<HTMLUListElement>('#slots')!;
+      const result = document.querySelector<HTMLParagraphElement>('#result')!;
+      const holdPanel = document.querySelector<HTMLElement>('#hold')!;
+      const holdInfo = document.querySelector<HTMLParagraphElement>('#hold-info')!;
+      const release = document.querySelector<HTMLButtonElement>('#release')!;
+      const key = 'jld-dev2-test-hold';
+      const full = new Intl.DateTimeFormat('es-MX', {dateStyle:'full', timeStyle:'short', timeZone:'America/Mexico_City'});
+      const hour = new Intl.DateTimeFormat('es-MX', {timeStyle:'short', timeZone:'America/Mexico_City'});
+      let current: Hold | null = null, timer = 0, sequence = 0, working = false;
+      async function request(path: string, body?: object) {
+        const response = await fetch('/api/agenda' + path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'No pudimos consultar la agenda.');
+        return data;
+      }
+      function updateHold(hold: Hold | null) {
+        window.clearTimeout(timer);
+        current = hold;
+        holdPanel.hidden = !hold;
+        if (hold) {
+          sessionStorage.setItem(key, JSON.stringify(hold));
+          holdInfo.textContent = `${full.format(new Date(hold.starts_at))}. El bloqueo vence a las ${hour.format(new Date(hold.held_until))}.`;
+          timer = window.setTimeout(() => { updateHold(null); void load(); }, Math.max(0, Date.parse(hold.held_until) - Date.now()));
+        } else sessionStorage.removeItem(key);
+      }
+      async function load() {
+        const requestId = ++sequence;
+        const query = new URLSearchParams();
+        for (const [name,value] of new FormData(form)) query.set(name, String(value));
+        slots.replaceChildren();
+        result.textContent = 'Consultando horarios…';
+        try {
+          const data = await request('?' + query.toString());
+          if (requestId !== sequence) return;
+          result.textContent = data.slots.length ? `${data.slots.length} horarios de prueba.` : 'No hay horarios de prueba disponibles.';
+          for (const slot of data.slots as Slot[]) {
+            const li = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = `${full.format(new Date(slot.starts_at))} – ${hour.format(new Date(slot.ends_at))}`;
+            button.disabled = Boolean(current);
+            button.onclick = () => reserve(slot.id);
+            li.append(button);
+            slots.append(li);
+          }
+        } catch (error) {
+          if (requestId === sequence) result.textContent = (error as Error).message;
+        }
+      }
+      async function reserve(id: number) {
+        if (working || current) return;
+        working = true;
+        try {
+          const data = await request('', {action:'hold', id});
+          updateHold(data.hold);
+          await load();
+          holdPanel.scrollIntoView({block:'nearest'});
+          release.focus();
+        } catch (error) {
+          await load();
+          result.textContent = (error as Error).message;
+        } finally { working = false; }
+      }
+      release.onclick = async () => {
+        if (!current || working) return;
+        working = true;
+        release.disabled = true;
+        try {
+          await request('', {action:'release', id:current.id, token:current.token});
+          updateHold(null);
+          await load();
+          form.querySelector('button')?.focus();
+        } catch (error) { holdInfo.textContent = (error as Error).message; }
+        finally { working = false; release.disabled = false; }
+      };
+      form.onsubmit = (event) => { event.preventDefault(); void load(); };
+      form.onchange = () => void load();
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (saved && Date.parse(saved.held_until) > Date.now()) updateHold(saved);
+      } catch {}
+      void load();
+    </script>
+    <style>
+      :global(body){margin:0;font:16px/1.55 system-ui,sans-serif;background:#f7f5f0;color:#211e1a}
+      header{background:#201d18;color:white;padding:1.1rem max(5vw,1rem);display:flex;gap:.9rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+      header a{color:inherit;text-decoration:none;font-weight:700;letter-spacing:.13em;font-size:.86rem}header a span{display:block;font-size:.7rem}
+      .badge,.eyebrow{font-size:.76rem;letter-spacing:.13em;font-weight:700}.badge{border:1px solid #b8a88b;padding:.3rem .55rem}
+      main{margin:auto;max-width:59rem;padding:clamp(2rem,6vw,4rem) 1rem}h1{font:normal clamp(2.5rem,7vw,4.8rem)/1 Georgia,serif;margin:.6rem 0}h2{font:normal 1.8rem/1.2 Georgia,serif;margin:.3rem 0}.intro,.timezone{color:#58534a}
+      form,section{background:white;border:1px solid #ded9d0;padding:clamp(1rem,3vw,1.6rem);margin:1.4rem 0;border-radius:.45rem}
+      form{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr) auto;gap:.75rem;align-items:center}
+      label{font-weight:650}select,button{font:inherit;border:1px solid #aaa297;border-radius:.3rem;padding:.55rem .7rem}select{width:100%;min-width:0;background:white}button{background:#fff;color:#24201a;cursor:pointer}button:hover{background:#f1ede4}button:disabled{opacity:.55;cursor:default}button[type=submit]{background:#201d18;color:white}
+      ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem;list-style:none;padding:0}li button{text-align:left;width:100%;min-height:3rem}#hold{border-color:#588370;background:#edf7ef}
+      @media(max-width:670px){form{grid-template-columns:1fr;gap:.35rem}form button{margin-top:.4rem}}
+    </style>
+  </body>
+</html>

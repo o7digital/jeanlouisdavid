@@ -1223,6 +1223,15 @@ const marketingBody=marketingFooterIndex>=0?{prefix:localizedBodyHtml.slice(0,ma
         ) : page.route === '/promociones/' ? (
           <PromotionsSection locale={locale} full />
         ) : null}
+        {['/servicios/', '/sucursales/', '/contacto/'].includes(page.route) && (
+          <div class="jld-marketing-inner" data-jld-managed="marketing">
+            <a class="jld-offer-link" href="/reservas/">{{
+              es: 'Consultar la agenda de prueba',
+              en: 'View the test booking calendar',
+              fr: 'Consulter l’agenda de test',
+            }[locale]}</a>
+          </div>
+        )}
         <NewsletterSignup locale={locale} />
         <Fragment set:html={nativeBodyShell.suffix} />
       </>
